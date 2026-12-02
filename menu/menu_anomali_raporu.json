@@ -1,0 +1,149 @@
+[
+  {
+    "Sekme": "23-29 Kasım 2026",
+    "Gün": "Pazartesi (11-23)",
+    "Hücre": "C31",
+    "Tip": "Toplam uyuşmazlığı (Gerçek vs Satır 31)",
+    "Detay": "Gerçek=2833, Tablo=2738, Formül==SUM(C13+C14+C20+C27+C30)"
+  },
+  {
+    "Sekme": "23-29 Kasım 2026",
+    "Gün": "Salı (11-24)",
+    "Hücre": "D15",
+    "Tip": "Özel gün / Açık büfe notu (0 kcal)",
+    "Detay": "ÖĞRETMENLER GÜNÜ"
+  },
+  {
+    "Sekme": "23-29 Kasım 2026",
+    "Gün": "Salı (11-24)",
+    "Hücre": "E31",
+    "Tip": "Toplam uyuşmazlığı (Gerçek vs Satır 31)",
+    "Detay": "Gerçek=2842, Tablo=2315, Formül==SUM(E13+E14+E20+E27+E30)"
+  },
+  {
+    "Sekme": "23-29 Kasım 2026",
+    "Gün": "Çarşamba (11-25)",
+    "Hücre": "G31",
+    "Tip": "Toplam uyuşmazlığı (Gerçek vs Satır 31)",
+    "Detay": "Gerçek=2901, Tablo=2528, Formül==SUM(G13+G14+G20+G27+G30)"
+  },
+  {
+    "Sekme": "23-29 Kasım 2026",
+    "Gün": "Perşembe (11-26)",
+    "Hücre": "H22",
+    "Tip": "Özel gün / Açık büfe notu (0 kcal)",
+    "Detay": "AÇIK BÜFE"
+  },
+  {
+    "Sekme": "23-29 Kasım 2026",
+    "Gün": "Perşembe (11-26)",
+    "Hücre": "I31",
+    "Tip": "Toplam uyuşmazlığı (Gerçek vs Satır 31)",
+    "Detay": "Gerçek=2122, Tablo=2368, Formül==SUM(I13+I14+I20+I27+I30)"
+  },
+  {
+    "Sekme": "23-29 Kasım 2026",
+    "Gün": "Cuma (11-27)",
+    "Hücre": "K31",
+    "Tip": "Toplam uyuşmazlığı (Gerçek vs Satır 31)",
+    "Detay": "Gerçek=3143, Tablo=2865, Formül==SUM(K13+K14+K20+K27+K30)"
+  },
+  {
+    "Sekme": "23-29 Kasım 2026",
+    "Gün": "Cumartesi (11-28)",
+    "Hücre": "M31",
+    "Tip": "Toplam uyuşmazlığı (Gerçek vs Satır 31)",
+    "Detay": "Gerçek=3328, Tablo=2894, Formül==SUM(M13+M14+M20+M27+M30)"
+  },
+  {
+    "Sekme": "23-29 Kasım 2026",
+    "Gün": "Pazar (11-29)",
+    "Hücre": "N14",
+    "Tip": "Boş yemek adı + pozitif kalori",
+    "Detay": "100.0 kcal"
+  },
+  {
+    "Sekme": "23-29 Kasım 2026",
+    "Gün": "Pazar (11-29)",
+    "Hücre": "O31",
+    "Tip": "Toplam uyuşmazlığı (Gerçek vs Satır 31)",
+    "Detay": "Gerçek=2197, Tablo=2332, Formül==SUM(O13+O14+O20+O27+O30)"
+  },
+  {
+    "Sekme": "30.11.2026",
+    "Gün": "Pazartesi (11-30)",
+    "Hücre": "B15",
+    "Tip": "Özel gün / Açık büfe notu (0 kcal)",
+    "Detay": "İTALYAN LEZZETLERİ GÜNÜ"
+  },
+  {
+    "Sekme": "30.11.2026",
+    "Gün": "Pazartesi (11-30)",
+    "Hücre": "C31",
+    "Tip": "Toplam uyuşmazlığı (Gerçek vs Satır 31)",
+    "Detay": "Gerçek=2713, Tablo=2043, Formül==SUM(C13+C14+C20+C27+C30)"
+  },
+  {
+    "Sekme": "01-06 Aralık 2026",
+    "Gün": "Salı (12-01)",
+    "Hücre": "E28",
+    "Tip": "Şüpheli yüksek kalori değeri",
+    "Detay": "Sütlü Kremalı Bisküvi: 615.0 kcal"
+  },
+  {
+    "Sekme": "01-06 Aralık 2026",
+    "Gün": "Salı (12-01)",
+    "Hücre": "E29",
+    "Tip": "Şüpheli yüksek kalori değeri",
+    "Detay": "Sade Süt (200 ml): 420.0 kcal"
+  },
+  {
+    "Sekme": "01-06 Aralık 2026",
+    "Gün": "Salı (12-01)",
+    "Hücre": "E31",
+    "Tip": "Toplam uyuşmazlığı (Gerçek vs Satır 31)",
+    "Detay": "Gerçek=3740, Tablo=3785, Formül==SUM(E13+E14+E20+E27+E30)"
+  },
+  {
+    "Sekme": "01-06 Aralık 2026",
+    "Gün": "Çarşamba (12-02)",
+    "Hücre": "G31",
+    "Tip": "Toplam uyuşmazlığı (Gerçek vs Satır 31)",
+    "Detay": "Gerçek=2905, Tablo=1185, Formül==SUM(G13+G14+G20+G27+G30)"
+  },
+  {
+    "Sekme": "01-06 Aralık 2026",
+    "Gün": "Perşembe (12-03)",
+    "Hücre": "I31",
+    "Tip": "Toplam uyuşmazlığı (Gerçek vs Satır 31)",
+    "Detay": "Gerçek=3593, Tablo=850, Formül==SUM(I13+I14+I20+I27+I30)"
+  },
+  {
+    "Sekme": "01-06 Aralık 2026",
+    "Gün": "Cuma (12-04)",
+    "Hücre": "K31",
+    "Tip": "Toplam uyuşmazlığı (Gerçek vs Satır 31)",
+    "Detay": "Gerçek=3363, Tablo=768, Formül==SUM(K13+K14+K20+K27+K30)"
+  },
+  {
+    "Sekme": "01-06 Aralık 2026",
+    "Gün": "Cumartesi (12-05)",
+    "Hücre": "M28",
+    "Tip": "Şüpheli yüksek kalori değeri",
+    "Detay": "Burçak Sütlü Kremalı Bisküvi: 420.0 kcal"
+  },
+  {
+    "Sekme": "01-06 Aralık 2026",
+    "Gün": "Cumartesi (12-05)",
+    "Hücre": "M31",
+    "Tip": "Toplam uyuşmazlığı (Gerçek vs Satır 31)",
+    "Detay": "Gerçek=3555, Tablo=845, Formül==SUM(M13+M14+M20+M27+M30)"
+  },
+  {
+    "Sekme": "01-06 Aralık 2026",
+    "Gün": "Pazar (12-06)",
+    "Hücre": "O31",
+    "Tip": "Toplam uyuşmazlığı (Gerçek vs Satır 31)",
+    "Detay": "Gerçek=2220, Tablo=775, Formül==SUM(O13+O14+O20+O27+O30)"
+  }
+]
