@@ -1,0 +1,9 @@
+{
+"name": "vulcanus-skyblock",
+"version": "0.2.0",
+"title": "Vulcanus Lava Skyblock",
+"author": "Apo",
+"factorio_version": "2.0",
+"dependencies": ["base >= 2.0.0", "space-age >= 2.0.0"],
+"description": "Minimal vanilla Space Age Skyblock starting on a 25x25 volcanic island surrounded by infinite lava, with landfill placement on lava and shallow oil."
+}
