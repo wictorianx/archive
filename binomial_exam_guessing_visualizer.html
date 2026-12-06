@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Binomial Distribution Visualizer | 120-Question Random Guessing</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- KaTeX for crisp mathematical formulas -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e32',
+                            900: '#0f172a',
+                            950: '#090d16',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom sleek scrollbars and range sliders */
+        body {
+            background-color: #090d16;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 999px;
+            background: #1e293b;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #38bdf8;
+            border: 2px solid #0f172a;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background: #7dd3fc;
+        }
+
+        input[type="range"].range-indigo::-webkit-slider-thumb {
+            background: #818cf8;
+            box-shadow: 0 0 10px rgba(129, 140, 248, 0.5);
+        }
+
+        input[type="range"].range-indigo::-webkit-slider-thumb:hover {
+            background: #a5b4fc;
+        }
+
+        /* Custom number input hide arrows */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(51, 65, 85, 0.6);
+        }
+
+        .katex {
+            font-size: 0.95em !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+    <!-- Top Navigation / Header -->
+    <header class="border-b border-slate-800/80 bg-slate-950/90 sticky top-0 z-30 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+                <div class="flex items-center gap-2.5">
+                    <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-400 font-mono font-bold text-sm">
+                        B(n,p)
+                    </span>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">
+                        Random Guessing Probability Explorer
+                    </h1>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-400 mt-1">
+                    Binomial Distribution for <span class="text-slate-200 font-medium">n = 120 questions</span> with <span class="text-slate-200 font-medium">5 choices each (p = 0.20)</span>
+                </p>
+            </div>
+
+            <!-- Formula Badge -->
+            <div class="glass-panel px-3.5 py-2 rounded-xl flex items-center gap-3 self-start sm:self-auto">
+                <div class="text-xs text-slate-400 uppercase tracking-wider font-semibold hidden md:block">PMF Formula</div>
+                <div class="text-sky-300 overflow-x-auto" id="header-formula">
+                    $$P(X = x) = \binom{120}{x} (0.20)^x (0.80)^{120-x}$$
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Key Summary Statistics Bar -->
+        <section class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+            <div class="glass-panel rounded-2xl p-4 flex flex-col justify-between">
+                <span class="text-xs font-medium text-slate-400 flex items-center justify-between">
+                    Expected Value (Mean)
+                    <span class="font-mono text-[11px] text-sky-400 bg-sky-500/10 px-1.5 py-0.5 rounded">μ = np</span>
+                </span>
+                <div class="mt-2 flex items-baseline gap-2">
+                    <span class="text-2xl font-bold font-mono text-white">24.0</span>
+                    <span class="text-xs text-slate-400">correct (20%)</span>
+                </div>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-4 flex flex-col justify-between">
+                <span class="text-xs font-medium text-slate-400 flex items-center justify-between">
+                    Standard Deviation
+                    <span class="font-mono text-[11px] text-indigo-400 bg-indigo-500/10 px-1.5 py-0.5 rounded">σ = √npq</span>
+                </span>
+                <div class="mt-2 flex items-baseline gap-2">
+                    <span class="text-2xl font-bold font-mono text-white">4.3818</span>
+                    <span class="text-xs text-slate-400">questions</span>
+                </div>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-4 flex flex-col justify-between">
+                <span class="text-xs font-medium text-slate-400 flex items-center justify-between">
+                    Variance
+                    <span class="font-mono text-[11px] text-purple-400 bg-purple-500/10 px-1.5 py-0.5 rounded">σ² = npq</span>
+                </span>
+                <div class="mt-2 flex items-baseline gap-2">
+                    <span class="text-2xl font-bold font-mono text-white">19.20</span>
+                    <span class="text-xs text-slate-400">sq. units</span>
+                </div>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-4 flex flex-col justify-between">
+                <span class="text-xs font-medium text-slate-400 flex items-center justify-between">
+                    Mode (Most Likely)
+                    <span class="font-mono text-[11px] text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">⌊(n+1)p⌋</span>
+                </span>
+                <div class="mt-2 flex items-baseline gap-2">
+                    <span class="text-2xl font-bold font-mono text-white">24</span>
+                    <span class="text-xs text-emerald-400 font-mono">9.08%</span>
+                </div>
+            </div>
+
+            <!-- Normal Approximation Toggle Card -->
+            <div class="glass-panel rounded-2xl p-4 col-span-2 lg:col-span-1 flex flex-col justify-between border-amber-500/20">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-medium text-slate-300">Normal Approx.</span>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="toggle-normal" class="sr-only peer">
+                        <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500"></div>
+                    </label>
+                </div>
+                <div class="mt-2">
+                    <div class="text-xs font-mono text-amber-300">N(μ=24, σ²=19.2)</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">Overlay bell curve</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Interactive Chart Card -->
+        <section class="glass-panel rounded-2xl p-4 sm:p-6 space-y-4">
+            <!-- Chart Toolbar -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- View Mode Segmented Control -->
+                    <div class="inline-flex rounded-xl bg-slate-900/90 p-1 border border-slate-800" role="group">
+                        <button type="button" id="btn-mode-pmf" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-sky-500 text-slate-950 transition-all">
+                            PMF P(X = x)
+                        </button>
+                        <button type="button" id="btn-mode-cdf" class="px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-300 hover:text-white transition-all">
+                            CDF P(X ≤ x)
+                        </button>
+                        <button type="button" id="btn-mode-both" class="px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-300 hover:text-white transition-all">
+                            PMF + CDF Overlay
+                        </button>
+                    </div>
+
+                    <!-- Domain Zoom Toggle -->
+                    <div class="inline-flex rounded-xl bg-slate-900/90 p-1 border border-slate-800">
+                        <button type="button" id="btn-zoom-focus" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-700/80 text-white transition-all">
+                            Focused (0–55)
+                        </button>
+                        <button type="button" id="btn-zoom-all" class="px-3 py-1.5 text-xs font-medium rounded-lg text-slate-400 hover:text-white transition-all">
+                            Full Range (0–120)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Legend -->
+                <div class="flex flex-wrap items-center gap-4 text-xs text-slate-300">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-sm bg-sky-400 inline-block"></span>
+                        <span>Selected x</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-sm bg-indigo-500/70 inline-block"></span>
+                        <span>Range [a, b]</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 hidden" id="legend-normal">
+                        <span class="w-4 h-0.5 bg-amber-400 inline-block"></span>
+                        <span class="text-amber-300">Normal Curve</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 hidden" id="legend-cdf">
+                        <span class="w-4 h-0.5 bg-emerald-400 inline-block"></span>
+                        <span class="text-emerald-300">CDF Curve</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 hidden" id="legend-sim">
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-400 inline-block"></span>
+                        <span class="text-rose-300">Simulated Freq.</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Canvas Container -->
+            <div class="relative w-full h-[320px] sm:h-[380px] select-none" id="chart-container">
+                <canvas id="dist-canvas" class="w-full h-full rounded-xl cursor-crosshair"></canvas>
+                
+                <!-- Floating Hover Tooltip -->
+                <div id="chart-tooltip" class="pointer-events-none fixed z-50 hidden glass-panel rounded-xl px-3.5 py-2.5 shadow-2xl border border-slate-700/90 text-xs space-y-1 min-w-[190px]">
+                    <div class="flex items-center justify-between border-b border-slate-700/80 pb-1">
+                        <span class="font-bold text-white font-mono" id="tt-x">x = 24</span>
+                        <span class="text-[11px] text-slate-400" id="tt-pct-score">20.0% score</span>
+                    </div>
+                    <div class="flex justify-between gap-4">
+                        <span class="text-slate-400">Exact P(X = x):</span>
+                        <span class="font-mono font-semibold text-sky-400" id="tt-pmf">9.083%</span>
+                    </div>
+                    <div class="flex justify-between gap-4">
+                        <span class="text-slate-400">At most P(X ≤ x):</span>
+                        <span class="font-mono text-emerald-400" id="tt-cdf">55.34%</span>
+                    </div>
+                    <div class="flex justify-between gap-4">
+                        <span class="text-slate-400">At least P(X ≥ x):</span>
+                        <span class="font-mono text-amber-400" id="tt-tail">53.75%</span>
+                    </div>
+                    <div id="tt-sim-row" class="hidden flex justify-between gap-4 pt-1 border-t border-slate-700/80">
+                        <span class="text-rose-300">Simulated:</span>
+                        <span class="font-mono text-rose-300" id="tt-sim">0 (0.00%)</span>
+                    </div>
+                </div>
+            </div>
+            <p class="text-[11px] text-slate-400 text-center">
+                Tip: Hover over any bar to inspect exact values, or click/tap any bar to select <span class="font-mono text-sky-300">x</span> directly.
+            </p>
+        </section>
+
+        <!-- Controls & Analysis Grid -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- Left Column: Point & Tail Probability Analyzer (7 cols) -->
+            <div class="lg:col-span-7 glass-panel rounded-2xl p-5 sm:p-6 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+                    <div>
+                        <h2 class="text-base font-bold text-white flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+                            Single Score Analyzer (X = x)
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-0.5">Select a target number of correct guesses out of 120</p>
+                    </div>
+
+                    <!-- Quick Preset Threshold Buttons -->
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" data-preset-x="24" class="preset-x-btn px-2.5 py-1 text-xs font-mono rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                            Mean (24)
+                        </button>
+                        <button type="button" data-preset-x="36" class="preset-x-btn px-2.5 py-1 text-xs font-mono rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                            30% (36)
+                        </button>
+                        <button type="button" data-preset-x="60" class="preset-x-btn px-2.5 py-1 text-xs font-mono rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
+                            Pass 50% (60)
+                        </button>
+                        <button type="button" data-preset-x="72" class="preset-x-btn px-2.5 py-1 text-xs font-mono rounded-lg bg-slate-800 hover:bg-slate-700 text-rose-300 border border-slate-700 transition">
+                            Pass 60% (72)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Slider & Numeric Input for x -->
+                <div class="bg-slate-900/80 rounded-xl p-4 border border-slate-800/90 space-y-3">
+                    <div class="flex items-center justify-between gap-4">
+                        <label for="slider-x" class="text-sm font-medium text-slate-200">
+                            Correct Answers (<span class="font-mono text-sky-400">x</span>):
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="btn-dec-x" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold flex items-center justify-center border border-slate-700 active:scale-95 transition">−</button>
+                            <input type="number" id="input-x" min="0" max="120" value="24" class="w-16 text-center font-mono font-bold text-base bg-slate-950 border border-sky-500/50 rounded-lg py-1 text-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                            <button type="button" id="btn-inc-x" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold flex items-center justify-center border border-slate-700 active:scale-95 transition">+</button>
+                            <span class="text-xs font-mono text-slate-400 ml-1" id="display-score-pct">(20.0%)</span>
+                        </div>
+                    </div>
+                    <input type="range" id="slider-x" min="0" max="120" value="24" class="w-full">
+                    <div class="flex justify-between text-[11px] font-mono text-slate-500">
+                        <span>0 (0%)</span>
+                        <span>24 (Mean)</span>
+                        <span>60 (50%)</span>
+                        <span>90 (75%)</span>
+                        <span>120 (100%)</span>
+                    </div>
+                </div>
+
+                <!-- Computed Probability Readout Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <!-- Exact P(X = x) -->
+                    <div class="bg-slate-900/90 border border-sky-500/30 rounded-xl p-3.5 space-y-1">
+                        <div class="text-xs text-slate-400 flex items-center justify-between">
+                            <span>Exact Probability</span>
+                            <span class="font-mono text-sky-400" id="label-exact-eq">P(X = 24)</span>
+                        </div>
+                        <div class="text-xl font-bold font-mono text-sky-300" id="val-exact-pct">9.0832%</div>
+                        <div class="text-xs font-mono text-slate-400 truncate" id="val-exact-odds" title="1 in 11.01">1 in 11.01</div>
+                    </div>
+
+                    <!-- Cumulative P(X <= x) -->
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5 space-y-1">
+                        <div class="text-xs text-slate-400 flex items-center justify-between">
+                            <span>At Most x</span>
+                            <span class="font-mono text-emerald-400" id="label-cdf-eq">P(X ≤ 24)</span>
+                        </div>
+                        <div class="text-xl font-bold font-mono text-emerald-300" id="val-cdf-pct">55.3446%</div>
+                        <div class="text-xs font-mono text-slate-400 truncate" id="val-cdf-odds">1 in 1.81</div>
+                    </div>
+
+                    <!-- Tail P(X >= x) -->
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5 space-y-1">
+                        <div class="text-xs text-slate-400 flex items-center justify-between">
+                            <span>At Least x</span>
+                            <span class="font-mono text-amber-400" id="label-tail-eq">P(X ≥ 24)</span>
+                        </div>
+                        <div class="text-xl font-bold font-mono text-amber-300" id="val-tail-pct">53.7386%</div>
+                        <div class="text-xs font-mono text-slate-400 truncate" id="val-tail-odds">1 in 1.86</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Range Selector & Monte Carlo Simulator (5 cols) -->
+            <div class="lg:col-span-5 flex flex-col gap-6">
+
+                <!-- Range Probability Calculator -->
+                <div class="glass-panel rounded-2xl p-5 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                        <div>
+                            <h2 class="text-base font-bold text-white flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span>
+                                Range Probability P(a ≤ X ≤ b)
+                            </h2>
+                        </div>
+                        <button type="button" id="btn-preset-1sd" class="px-2.5 py-1 text-[11px] font-mono rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 transition">
+                            ±1σ [20, 28]
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-800 space-y-1.5">
+                            <div class="flex justify-between items-center">
+                                <label for="input-a" class="text-xs text-slate-400">Lower (<span class="font-mono text-indigo-300">a</span>)</label>
+                                <input type="number" id="input-a" min="0" max="120" value="20" class="w-14 text-center font-mono text-sm font-bold bg-slate-950 border border-indigo-500/40 rounded py-0.5 text-indigo-300">
+                            </div>
+                            <input type="range" id="slider-a" min="0" max="120" value="20" class="w-full range-indigo">
+                        </div>
+
+                        <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-800 space-y-1.5">
+                            <div class="flex justify-between items-center">
+                                <label for="input-b" class="text-xs text-slate-400">Upper (<span class="font-mono text-indigo-300">b</span>)</label>
+                                <input type="number" id="input-b" min="0" max="120" value="28" class="w-14 text-center font-mono text-sm font-bold bg-slate-950 border border-indigo-500/40 rounded py-0.5 text-indigo-300">
+                            </div>
+                            <input type="range" id="slider-b" min="0" max="120" value="28" class="w-full range-indigo">
+                        </div>
+                    </div>
+
+                    <div class="bg-indigo-950/30 border border-indigo-500/30 rounded-xl p-3.5 flex items-center justify-between">
+                        <div>
+                            <div class="text-xs text-indigo-200/80 font-mono" id="label-range-eq">P(20 ≤ X ≤ 28)</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5" id="val-range-odds">1 in 1.44</div>
+                        </div>
+                        <div class="text-2xl font-bold font-mono text-indigo-300" id="val-range-pct">69.6695%</div>
+                    </div>
+                </div>
+
+                <!-- Monte Carlo Exam Simulator -->
+                <div class="glass-panel rounded-2xl p-5 space-y-4 flex-1 flex flex-col justify-between border-rose-500/20">
+                    <div>
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <h2 class="text-base font-bold text-white flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+                                Monte Carlo Exam Simulator
+                            </h2>
+                            <span class="text-xs font-mono text-slate-400">Trials: <strong id="sim-total" class="text-rose-300">0</strong></span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-2">
+                            Simulate random guessing on 120 questions (20% chance per question) and compare empirical frequencies against theory.
+                        </p>
+                    </div>
+
+                    <!-- Simulation Buttons -->
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" id="btn-sim-1" class="py-2 px-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 text-xs font-semibold transition active:scale-95">
+                            Simulate 1 Exam
+                        </button>
+                        <button type="button" id="btn-sim-1000" class="py-2 px-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-slate-950 text-xs font-bold transition shadow-lg shadow-rose-500/20 active:scale-95">
+                            Simulate 1,000
+                        </button>
+                        <button type="button" id="btn-sim-reset" class="py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-medium transition active:scale-95">
+                            Reset
+                        </button>
+                    </div>
+
+                    <!-- Simulation Metrics -->
+                    <div class="grid grid-cols-3 gap-2 bg-slate-900/90 rounded-xl p-3 border border-slate-800 text-center">
+                        <div>
+                            <div class="text-[11px] text-slate-400">Last Score</div>
+                            <div class="font-mono font-bold text-sm text-white mt-0.5" id="sim-last">—</div>
+                        </div>
+                        <div>
+                            <div class="text-[11px] text-slate-400">Sample Mean</div>
+                            <div class="font-mono font-bold text-sm text-rose-300 mt-0.5" id="sim-mean">—</div>
+                        </div>
+                        <div>
+                            <div class="text-[11px] text-slate-400">Best Score</div>
+                            <div class="font-mono font-bold text-sm text-emerald-300 mt-0.5" id="sim-max">—</div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Mathematical Reference & Intuition Footer Section -->
+        <section class="glass-panel rounded-2xl p-5 sm:p-6">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-300 mb-3">Mathematical Formulas & Insights</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-300 leading-relaxed">
+                <div class="bg-slate-900/70 p-4 rounded-xl border border-slate-800/80 space-y-1.5">
+                    <div class="font-semibold text-sky-300">1. Probability Mass Function (PMF)</div>
+                    <div class="text-slate-200 py-1">$$P(X = x) = \binom{n}{x} p^x (1-p)^{n-x}$$</div>
+                    <p class="text-slate-400">Gives the exact probability of getting <span class="font-mono text-slate-200">x</span> right out of <span class="font-mono text-slate-200">n=120</span> independent guesses where <span class="font-mono text-slate-200">p=0.2</span>.</p>
+                </div>
+
+                <div class="bg-slate-900/70 p-4 rounded-xl border border-slate-800/80 space-y-1.5">
+                    <div class="font-semibold text-emerald-300">2. Cumulative & Tail Probabilities</div>
+                    <div class="text-slate-200 py-1">$$F(x) = P(X \le x) = \sum_{k=0}^{x} P(X = k)$$</div>
+                    <p class="text-slate-400">Passing with 50% (60+ correct) has probability <span class="font-mono text-amber-300">~1.12 × 10⁻¹²</span> (roughly 1 in 890 billion).</p>
+                </div>
+
+                <div class="bg-slate-900/70 p-4 rounded-xl border border-slate-800/80 space-y-1.5">
+                    <div class="font-semibold text-amber-300">3. Normal Approximation</div>
+                    <div class="text-slate-200 py-1">$$X \approx \mathcal{N}(\mu = 24,\; \sigma = \sqrt{19.2} \approx 4.38)$$</div>
+                    <p class="text-slate-400">Since <span class="font-mono text-slate-200">np = 24 ≥ 5</span> and <span class="font-mono text-slate-200">n(1-p) = 96 ≥ 5</span>, the bell curve closely approximates the discrete binomial bars.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        /**
+         * Binomial Distribution Visualization & Monte Carlo Simulator
+         * Parameters: n = 120 questions, p = 0.20 (5 multiple-choice options)
+         */
+        (function () {
+            const N = 120;
+            const P = 0.20;
+            const Q = 1 - P;
+            const MEAN = N * P; // 24
+            const VARIANCE = N * P * Q; // 19.2
+            const STD_DEV = Math.sqrt(VARIANCE); // ~4.38178
+
+            // Precompute log-factorials for exact, overflow-free binomial coefficients
+            const logFact = new Float64Array(N + 1);
+            logFact[0] = 0;
+            for (let i = 1; i <= N; i++) {
+                logFact[i] = logFact[i - 1] + Math.log(i);
+            }
+
+            // Precompute exact PMF, CDF, Upper Tail, and Normal PDF for k = 0..120
+            const pmf = new Float64Array(N + 1);
+            const cdf = new Float64Array(N + 1);
+            const tail = new Float64Array(N + 1);
+            const normalPdf = new Float64Array(N + 1);
+
+            const logP = Math.log(P);
+            const logQ = Math.log(Q);
+            const normFactor = 1 / (STD_DEV * Math.sqrt(2 * Math.PI));
+
+            let runningCdf = 0;
+            for (let k = 0; k <= N; k++) {
+                const logChoose = logFact[N] - logFact[k] - logFact[N - k];
+                const logProb = logChoose + k * logP + (N - k) * logQ;
+                const prob = Math.exp(logProb);
+                pmf[k] = prob;
+                runningCdf += prob;
+                cdf[k] = Math.min(1, runningCdf);
+
+                const z = (k - MEAN) / STD_DEV;
+                normalPdf[k] = normFactor * Math.exp(-0.5 * z * z);
+            }
+
+            // Compute exact upper tail P(X >= k) from right to left to avoid floating-point cancellation
+            let runningTail = 0;
+            for (let k = N; k >= 0; k--) {
+                runningTail += pmf[k];
+                tail[k] = Math.min(1, runningTail);
+            }
+
+            // Application State
+            const state = {
+                selectedX: 24,
+                rangeA: 20,
+                rangeB: 28,
+                viewMode: 'pmf', // 'pmf' | 'cdf' | 'both'
+                zoomMode: 'focus', // 'focus' (0..55) | 'all' (0..120)
+                showNormal: false,
+                hoveredX: null,
+                // Monte Carlo simulation state
+                simCounts: new Uint32Array(N + 1),
+                simTotal: 0,
+                simSum: 0,
+                simLast: null,
+                simMax: null
+            };
+
+            // Formatting Helpers
+            function formatProbability(prob) {
+                if (prob === 0) return '0.0000%';
+                const pct = prob * 100;
+                if (pct >= 0.01) {
+                    return pct.toFixed(4) + '%';
+                } else if (pct >= 1e-6) {
+                    return pct.toFixed(7) + '%';
+                } else {
+                    return pct.toExponential(2) + '%';
+                }
+            }
+
+            function formatOdds(prob) {
+                if (prob <= 0) return '1 in ∞';
+                if (prob >= 0.999999) return 'Almost certain (~1 in 1)';
+                const inv = 1 / prob;
+                if (inv < 1000) {
+                    return `1 in ${inv.toFixed(2)}`;
+                } else if (inv < 1e6) {
+                    return `1 in ${Math.round(inv).toLocaleString()}`;
+                } else if (inv < 1e9) {
+                    return `1 in ${(inv / 1e6).toFixed(2)} million`;
+                } else if (inv < 1e12) {
+                    return `1 in ${(inv / 1e9).toFixed(2)} billion`;
+                } else {
+                    return `1 in ${inv.toExponential(2)}`;
+                }
+            }
+
+            // DOM Elements
+            const canvas = document.getElementById('dist-canvas');
+            const ctx = canvas.getContext('2d');
+            const chartContainer = document.getElementById('chart-container');
+            const tooltip = document.getElementById('chart-tooltip');
+
+            const sliderX = document.getElementById('slider-x');
+            const inputX = document.getElementById('input-x');
+            const sliderA = document.getElementById('slider-a');
+            const inputA = document.getElementById('input-a');
+            const sliderB = document.getElementById('slider-b');
+            const inputB = document.getElementById('input-b');
+
+            // Update UI Readouts
+            function updateStatsUI() {
+                const x = state.selectedX;
+                const a = Math.min(state.rangeA, state.rangeB);
+                const b = Math.max(state.rangeA, state.rangeB);
+
+                // Sync inputs
+                sliderX.value = x;
+                inputX.value = x;
+                document.getElementById('display-score-pct').textContent = `(${((x / N) * 100).toFixed(1)}%)`;
+
+                // Single X metrics
+                const pExact = pmf[x];
+                const pCdf = cdf[x];
+                const pTail = tail[x];
+
+                document.getElementById('label-exact-eq').textContent = `P(X = ${x})`;
+                document.getElementById('val-exact-pct').textContent = formatProbability(pExact);
+                document.getElementById('val-exact-odds').textContent = formatOdds(pExact);
+                document.getElementById('val-exact-odds').title = formatOdds(pExact);
+
+                document.getElementById('label-cdf-eq').textContent = `P(X ≤ ${x})`;
+                document.getElementById('val-cdf-pct').textContent = formatProbability(pCdf);
+                document.getElementById('val-cdf-odds').textContent = formatOdds(pCdf);
+
+                document.getElementById('label-tail-eq').textContent = `P(X ≥ ${x})`;
+                document.getElementById('val-tail-pct').textContent = formatProbability(pTail);
+                document.getElementById('val-tail-odds').textContent = formatOdds(pTail);
+
+                // Range [a, b] metrics
+                let rangeProb = 0;
+                for (let k = a; k <= b; k++) {
+                    rangeProb += pmf[k];
+                }
+                rangeProb = Math.min(1, rangeProb);
+                document.getElementById('label-range-eq').textContent = `P(${a} ≤ X ≤ ${b})`;
+                document.getElementById('val-range-pct').textContent = formatProbability(rangeProb);
+                document.getElementById('val-range-odds').textContent = formatOdds(rangeProb);
+
+                // Simulation metrics
+                document.getElementById('sim-total').textContent = state.simTotal.toLocaleString();
+                if (state.simTotal > 0) {
+                    document.getElementById('sim-last').textContent = `${state.simLast}/120`;
+                    document.getElementById('sim-mean').textContent = (state.simSum / state.simTotal).toFixed(2);
+                    document.getElementById('sim-max').textContent = `${state.simMax}/120`;
+                    document.getElementById('legend-sim').classList.remove('hidden');
+                } else {
+                    document.getElementById('sim-last').textContent = '—';
+                    document.getElementById('sim-mean').textContent = '—';
+                    document.getElementById('sim-max').textContent = '—';
+                    document.getElementById('legend-sim').classList.add('hidden');
+                }
+
+                // Legend visibility
+                document.getElementById('legend-normal').classList.toggle('hidden', !state.showNormal);
+                document.getElementById('legend-cdf').classList.toggle('hidden', state.viewMode === 'pmf');
+
+                drawChart();
+            }
+
+            // Canvas Geometry Cache for Hit-Testing
+            let chartBounds = {
+                padLeft: 52,
+                padRight: 24,
+                padTop: 22,
+                padBottom: 38,
+                minK: 0,
+                maxK: 55,
+                plotW: 0,
+                plotH: 0,
+                barStep: 0
+            };
+
+            function drawChart() {
+                const dpr = window.devicePixelRatio || 1;
+                const rect = chartContainer.getBoundingClientRect();
+                const width = rect.width;
+                const height = rect.height;
+
+                if (canvas.width !== Math.floor(width * dpr) || canvas.height !== Math.floor(height * dpr)) {
+                    canvas.width = Math.floor(width * dpr);
+                    canvas.height = Math.floor(height * dpr);
+                }
+
+                ctx.save();
+                ctx.scale(dpr, dpr);
+                ctx.clearRect(0, 0, width, height);
+
+                const minK = 0;
+                const maxK = state.zoomMode === 'focus' ? 55 : 120;
+                const countK = maxK - minK + 1;
+
+                const padLeft = width < 480 ? 44 : 56;
+                const padRight = (state.viewMode === 'both' && width >= 480) ? 48 : 20;
+                const padTop = 20;
+                const padBottom = 38;
+                const plotW = Math.max(10, width - padLeft - padRight);
+                const plotH = Math.max(10, height - padTop - padBottom);
+                const barStep = plotW / countK;
+
+                chartBounds = { padLeft, padRight, padTop, padBottom, minK, maxK, plotW, plotH, barStep };
+
+                // Determine Y-Axis Scale
+                // Max PMF at x=24 is ~0.09083. Add headroom to 0.105 (10.5%)
+                let maxSimFreq = 0;
+                if (state.simTotal > 0) {
+                    for (let k = minK; k <= maxK; k++) {
+                        const freq = state.simCounts[k] / state.simTotal;
+                        if (freq > maxSimFreq) maxSimFreq = freq;
+                    }
+                }
+                const yMaxPmf = Math.max(0.105, maxSimFreq * 1.15);
+                const yMax = state.viewMode === 'cdf' ? 1.05 : yMaxPmf;
+
+                // Draw Horizontal Gridlines & Left Y-Axis Labels
+                ctx.font = '11px "JetBrains Mono", monospace';
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+
+                const gridSteps = 5;
+                for (let i = 0; i <= gridSteps; i++) {
+                    const ratio = i / gridSteps;
+                    const y = padTop + plotH - ratio * plotH;
+
+                    ctx.strokeStyle = i === 0 ? 'rgba(148, 163, 184, 0.3)' : 'rgba(51, 65, 85, 0.45)';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(padLeft, y);
+                    ctx.lineTo(padLeft + plotW, y);
+                    ctx.stroke();
+
+                    const val = ratio * yMax * 100;
+                    ctx.fillStyle = '#94a3b8';
+                    const label = state.viewMode === 'cdf' ? `${Math.round(val)}%` : `${val.toFixed(1)}%`;
+                    ctx.fillText(label, padLeft - 8, y);
+
+                    // Secondary Right Y-Axis for CDF in 'both' mode
+                    if (state.viewMode === 'both' && width >= 480) {
+                        ctx.save();
+                        ctx.textAlign = 'left';
+                        ctx.fillStyle = '#34d399';
+                        ctx.fillText(`${Math.round(ratio * 100)}%`, padLeft + plotW + 8, y);
+                        ctx.restore();
+                    }
+                }
+
+                // Range Bounds
+                const rA = Math.min(state.rangeA, state.rangeB);
+                const rB = Math.max(state.rangeA, state.rangeB);
+
+                // Subtle Range Highlight Backdrop
+                if (rB >= minK && rA <= maxK) {
+                    const visA = Math.max(minK, rA);
+                    const visB = Math.min(maxK, rB);
+                    const rx = padLeft + (visA - minK) * barStep;
+                    const rw = (visB - visA + 1) * barStep;
+                    ctx.fillStyle = 'rgba(99, 102, 241, 0.08)';
+                    ctx.fillRect(rx, padTop, rw, plotH);
+                }
+
+                // Draw Vertical Mean Reference Line (x = 24)
+                const meanX = padLeft + (MEAN - minK + 0.5) * barStep;
+                ctx.save();
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+                ctx.setLineDash([4, 4]);
+                ctx.beginPath();
+                ctx.moveTo(meanX, padTop);
+                ctx.lineTo(meanX, padTop + plotH);
+                ctx.stroke();
+                ctx.restore();
+
+                // Draw Bars (PMF or CDF)
+                const barGap = barStep > 5 ? 1.5 : 0.5;
+                for (let k = minK; k <= maxK; k++) {
+                    const val = state.viewMode === 'cdf' ? cdf[k] : pmf[k];
+                    const barH = (val / yMax) * plotH;
+                    const bx = padLeft + (k - minK) * barStep + barGap / 2;
+                    const bw = Math.max(1, barStep - barGap);
+                    const by = padTop + plotH - barH;
+
+                    const isSelected = k === state.selectedX;
+                    const isHovered = k === state.hoveredX;
+                    const inRange = k >= rA && k <= rB;
+
+                    if (isSelected) {
+                        ctx.fillStyle = '#38bdf8'; // Bright Sky Blue
+                    } else if (isHovered) {
+                        ctx.fillStyle = '#7dd3fc';
+                    } else if (inRange) {
+                        ctx.fillStyle = state.viewMode === 'cdf' ? 'rgba(52, 211, 153, 0.65)' : 'rgba(129, 140, 248, 0.78)';
+                    } else {
+                        ctx.fillStyle = state.viewMode === 'cdf' ? 'rgba(16, 185, 129, 0.28)' : 'rgba(56, 189, 248, 0.25)';
+                    }
+
+                    // Rounded top corners when bars are wide enough
+                    if (bw >= 4 && barH > 3) {
+                        const r = Math.min(3, bw / 2, barH);
+                        ctx.beginPath();
+                        ctx.moveTo(bx, by + barH);
+                        ctx.lineTo(bx, by + r);
+                        ctx.quadraticCurveTo(bx, by, bx + r, by);
+                        ctx.lineTo(bx + bw - r, by);
+                        ctx.quadraticCurveTo(bx + bw, by, bx + bw, by + r);
+                        ctx.lineTo(bx + bw, by + barH);
+                        ctx.closePath();
+                        ctx.fill();
+                    } else {
+                        ctx.fillRect(bx, by, bw, barH);
+                    }
+
+                    // Highlight border on selected bar
+                    if (isSelected) {
+                        ctx.strokeStyle = '#e0f2fe';
+                        ctx.lineWidth = 1.5;
+                        ctx.strokeRect(bx, by, bw, barH);
+                    }
+                }
+
+                // Draw CDF Curve Overlay if mode === 'both'
+                if (state.viewMode === 'both') {
+                    ctx.save();
+                    ctx.strokeStyle = '#34d399';
+                    ctx.lineWidth = 2.2;
+                    ctx.beginPath();
+                    for (let k = minK; k <= maxK; k++) {
+                        const cx = padLeft + (k - minK + 0.5) * barStep;
+                        const cy = padTop + plotH - cdf[k] * plotH;
+                        if (k === minK) ctx.moveTo(cx, cy);
+                        else ctx.lineTo(cx, cy);
+                    }
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // Draw Normal Approximation Curve if toggled on (and not pure CDF mode)
+                if (state.showNormal && state.viewMode !== 'cdf') {
+                    ctx.save();
+                    ctx.strokeStyle = '#fbbf24';
+                    ctx.lineWidth = 2.2;
+                    ctx.beginPath();
+                    const samples = 200;
+                    for (let i = 0; i <= samples; i++) {
+                        const kFloat = minK + (i / samples) * (maxK - minK);
+                        const z = (kFloat - MEAN) / STD_DEV;
+                        const pdfVal = normFactor * Math.exp(-0.5 * z * z);
+                        const nx = padLeft + (kFloat - minK + 0.5) * barStep;
+                        const ny = padTop + plotH - (pdfVal / yMax) * plotH;
+                        if (i === 0) ctx.moveTo(nx, ny);
+                        else ctx.lineTo(nx, ny);
+                    }
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // Draw Monte Carlo Simulation Empirical Overlay
+                if (state.simTotal > 0 && state.viewMode !== 'cdf') {
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(251, 113, 133, 0.85)';
+                    ctx.fillStyle = '#fb7185';
+                    ctx.lineWidth = 1.5;
+
+                    ctx.beginPath();
+                    let started = false;
+                    for (let k = minK; k <= maxK; k++) {
+                        const freq = state.simCounts[k] / state.simTotal;
+                        const sx = padLeft + (k - minK + 0.5) * barStep;
+                        const sy = padTop + plotH - (freq / yMax) * plotH;
+                        if (!started) {
+                            ctx.moveTo(sx, sy);
+                            started = true;
+                        } else {
+                            ctx.lineTo(sx, sy);
+                        }
+                    }
+                    ctx.stroke();
+
+                    // Dots on non-zero empirical counts
+                    for (let k = minK; k <= maxK; k++) {
+                        if (state.simCounts[k] > 0) {
+                            const freq = state.simCounts[k] / state.simTotal;
+                            const sx = padLeft + (k - minK + 0.5) * barStep;
+                            const sy = padTop + plotH - (freq / yMax) * plotH;
+                            ctx.beginPath();
+                            ctx.arc(sx, sy, barStep > 6 ? 3 : 2, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    }
+                    ctx.restore();
+                }
+
+                // X-Axis Labels
+                ctx.fillStyle = '#94a3b8';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'top';
+                const tickStep = state.zoomMode === 'focus' ? 5 : 10;
+                for (let k = minK; k <= maxK; k += tickStep) {
+                    const tx = padLeft + (k - minK + 0.5) * barStep;
+                    ctx.fillText(k.toString(), tx, padTop + plotH + 10);
+                }
+
+                // X-Axis Title
+                ctx.fillStyle = '#64748b';
+                ctx.font = '11px "Inter", sans-serif';
+                ctx.fillText('Number of Correct Answers (x)', padLeft + plotW / 2, padTop + plotH + 24);
+
+                ctx.restore();
+            }
+
+            // Convert Pointer Coordinates to k index
+            function getKFromEvent(clientX, clientY) {
+                const rect = canvas.getBoundingClientRect();
+                const x = clientX - rect.left;
+                const y = clientY - rect.top;
+
+                if (
+                    x < chartBounds.padLeft ||
+                    x > chartBounds.padLeft + chartBounds.plotW ||
+                    y < chartBounds.padTop ||
+                    y > chartBounds.padTop + chartBounds.plotH
+                ) {
+                    return null;
+                }
+
+                const idx = Math.floor((x - chartBounds.padLeft) / chartBounds.barStep);
+                const k = chartBounds.minK + idx;
+                if (k >= chartBounds.minK && k <= chartBounds.maxK) {
+                    return k;
+                }
+                return null;
+            }
+
+            // Tooltip Positioning & Content
+            function updateTooltip(k, clientX, clientY) {
+                if (k === null) {
+                    tooltip.classList.add('hidden');
+                    return;
+                }
+
+                document.getElementById('tt-x').textContent = `x = ${k}`;
+                document.getElementById('tt-pct-score').textContent = `${((k / N) * 100).toFixed(1)}% score`;
+                document.getElementById('tt-pmf').textContent = formatProbability(pmf[k]);
+                document.getElementById('tt-cdf').textContent = formatProbability(cdf[k]);
+                document.getElementById('tt-tail').textContent = formatProbability(tail[k]);
+
+                const simRow = document.getElementById('tt-sim-row');
+                if (state.simTotal > 0) {
+                    simRow.classList.remove('hidden');
+                    const count = state.simCounts[k];
+                    const empPct = ((count / state.simTotal) * 100).toFixed(2);
+                    document.getElementById('tt-sim').textContent = `${count} (${empPct}%)`;
+                } else {
+                    simRow.classList.add('hidden');
+                }
+
+                tooltip.classList.remove('hidden');
+
+                // Keep tooltip inside viewport
+                const ttRect = tooltip.getBoundingClientRect();
+                let left = clientX + 14;
+                let top = clientY - ttRect.height / 2;
+
+                if (left + ttRect.width > window.innerWidth - 12) {
+                    left = clientX - ttRect.width - 14;
+                }
+                if (top < 12) top = 12;
+                if (top + ttRect.height > window.innerHeight - 12) {
+                    top = window.innerHeight - ttRect.height - 12;
+                }
+
+                tooltip.style.left = `${left}px`;
+                tooltip.style.top = `${top}px`;
+            }
+
+            // Canvas Pointer Events
+            canvas.addEventListener('mousemove', (e) => {
+                const k = getKFromEvent(e.clientX, e.clientY);
+                if (k !== state.hoveredX) {
+                    state.hoveredX = k;
+                    drawChart();
+                }
+                updateTooltip(k, e.clientX, e.clientY);
+            });
+
+            canvas.addEventListener('mouseleave', () => {
+                state.hoveredX = null;
+                tooltip.classList.add('hidden');
+                drawChart();
+            });
+
+            canvas.addEventListener('click', (e) => {
+                const k = getKFromEvent(e.clientX, e.clientY);
+                if (k !== null) {
+                    setSelectedX(k);
+                }
+            });
+
+            // Touch support on Canvas
+            canvas.addEventListener('touchstart', (e) => {
+                if (e.touches.length > 0) {
+                    const touch = e.touches[0];
+                    const k = getKFromEvent(touch.clientX, touch.clientY);
+                    if (k !== null) {
+                        state.hoveredX = k;
+                        setSelectedX(k);
+                        updateTooltip(k, touch.clientX, touch.clientY);
+                    }
+                }
+            }, { passive: true });
+
+            // State Setters with Validation & Auto-Zoom
+            function clamp(val, min, max) {
+                return Math.max(min, Math.min(max, Math.round(val)));
+            }
+
+            function setSelectedX(val) {
+                const clamped = clamp(isNaN(val) ? 24 : val, 0, N);
+                state.selectedX = clamped;
+                // Automatically switch to full range if user picks x > 55
+                if (clamped > 55 && state.zoomMode === 'focus') {
+                    setZoomMode('all');
+                }
+                updateStatsUI();
+            }
+
+            function setRange(aVal, bVal) {
+                state.rangeA = clamp(isNaN(aVal) ? 0 : aVal, 0, N);
+                state.rangeB = clamp(isNaN(bVal) ? 0 : bVal, 0, N);
+                sliderA.value = state.rangeA;
+                inputA.value = state.rangeA;
+                sliderB.value = state.rangeB;
+                inputB.value = state.rangeB;
+                if (Math.max(state.rangeA, state.rangeB) > 55 && state.zoomMode === 'focus') {
+                    setZoomMode('all');
+                }
+                updateStatsUI();
+            }
+
+            function setViewMode(mode) {
+                state.viewMode = mode;
+                const btns = {
+                    pmf: document.getElementById('btn-mode-pmf'),
+                    cdf: document.getElementById('btn-mode-cdf'),
+                    both: document.getElementById('btn-mode-both')
+                };
+                Object.entries(btns).forEach(([key, btn]) => {
+                    if (key === mode) {
+                        btn.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-sky-500 text-slate-950 transition-all';
+                    } else {
+                        btn.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-300 hover:text-white transition-all';
+                    }
+                });
+                updateStatsUI();
+            }
+
+            function setZoomMode(zoom) {
+                state.zoomMode = zoom;
+                const btnFocus = document.getElementById('btn-zoom-focus');
+                const btnAll = document.getElementById('btn-zoom-all');
+                if (zoom === 'focus') {
+                    btnFocus.className = 'px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-700/80 text-white transition-all';
+                    btnAll.className = 'px-3 py-1.5 text-xs font-medium rounded-lg text-slate-400 hover:text-white transition-all';
+                } else {
+                    btnAll.className = 'px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-700/80 text-white transition-all';
+                    btnFocus.className = 'px-3 py-1.5 text-xs font-medium rounded-lg text-slate-400 hover:text-white transition-all';
+                }
+                drawChart();
+            }
+
+            // Monte Carlo Simulation Runner
+            function runSimulation(trials) {
+                for (let t = 0; t < trials; t++) {
+                    let correct = 0;
+                    for (let q = 0; q < N; q++) {
+                        if (Math.random() < P) {
+                            correct++;
+                        }
+                    }
+                    state.simCounts[correct]++;
+                    state.simTotal++;
+                    state.simSum += correct;
+                    state.simLast = correct;
+                    if (state.simMax === null || correct > state.simMax) {
+                        state.simMax = correct;
+                    }
+                }
+                updateStatsUI();
+            }
+
+            function resetSimulation() {
+                state.simCounts.fill(0);
+                state.simTotal = 0;
+                state.simSum = 0;
+                state.simLast = null;
+                state.simMax = null;
+                updateStatsUI();
+            }
+
+            // Event Listeners Binding
+            sliderX.addEventListener('input', (e) => setSelectedX(parseInt(e.target.value, 10)));
+            inputX.addEventListener('change', (e) => setSelectedX(parseInt(e.target.value, 10)));
+            document.getElementById('btn-dec-x').addEventListener('click', () => setSelectedX(state.selectedX - 1));
+            document.getElementById('btn-inc-x').addEventListener('click', () => setSelectedX(state.selectedX + 1));
+
+            document.querySelectorAll('.preset-x-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const val = parseInt(btn.getAttribute('data-preset-x'), 10);
+                    setSelectedX(val);
+                });
+            });
+
+            sliderA.addEventListener('input', (e) => setRange(parseInt(e.target.value, 10), state.rangeB));
+            inputA.addEventListener('change', (e) => setRange(parseInt(e.target.value, 10), state.rangeB));
+            sliderB.addEventListener('input', (e) => setRange(state.rangeA, parseInt(e.target.value, 10)));
+            inputB.addEventListener('change', (e) => setRange(state.rangeA, parseInt(e.target.value, 10)));
+
+            document.getElementById('btn-preset-1sd').addEventListener('click', () => setRange(20, 28));
+
+            document.getElementById('btn-mode-pmf').addEventListener('click', () => setViewMode('pmf'));
+            document.getElementById('btn-mode-cdf').addEventListener('click', () => setViewMode('cdf'));
+            document.getElementById('btn-mode-both').addEventListener('click', () => setViewMode('both'));
+
+            document.getElementById('btn-zoom-focus').addEventListener('click', () => setZoomMode('focus'));
+            document.getElementById('btn-zoom-all').addEventListener('click', () => setZoomMode('all'));
+
+            document.getElementById('toggle-normal').addEventListener('change', (e) => {
+                state.showNormal = e.target.checked;
+                updateStatsUI();
+            });
+
+            document.getElementById('btn-sim-1').addEventListener('click', () => runSimulation(1));
+            document.getElementById('btn-sim-1000').addEventListener('click', () => runSimulation(1000));
+            document.getElementById('btn-sim-reset').addEventListener('click', resetSimulation);
+
+            // Responsive Canvas Resize Observer
+            const resizeObserver = new ResizeObserver(() => {
+                drawChart();
+            });
+            resizeObserver.observe(chartContainer);
+
+            // Initial Render & KaTeX Math Rendering
+            window.addEventListener('load', () => {
+                if (typeof renderMathInElement === 'function') {
+                    renderMathInElement(document.body, {
+                        delimiters: [
+                            { left: '$$', right: '$$', display: true },
+                            { left: '$', right: '$', display: false }
+                        ]
+                    });
+                }
+                updateStatsUI();
+            });
+
+            // Immediate initial draw in case load already fired
+            updateStatsUI();
+        })();
+    </script>
+</body>
+</html>
