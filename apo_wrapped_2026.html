@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apo Wrapped 2026 — Interactive Recap</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: #090b10;
+    color: #e2e8f0;
+    overflow-x: hidden;
+  }
+  .mono {
+    font-family: 'JetBrains Mono', monospace;
+  }
+  /* Subtle topographic / contour pattern background */
+  .topo-bg {
+    background-image: radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.08) 0%, transparent 45%),
+                      radial-gradient(circle at 85% 80%, rgba(244, 114, 182, 0.08) 0%, transparent 45%);
+  }
+  .tab-active {
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(244, 114, 182, 0.15));
+    border-color: #38bdf8;
+    color: #f8fafc;
+  }
+  .tier-chip {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    cursor: pointer;
+    user-select: none;
+  }
+  .tier-chip:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .animate-fade {
+    animation: fadeIn 0.25s ease-out forwards;
+  }
+</style>
+</head>
+<body class="topo-bg min-h-screen flex flex-col items-center p-3 sm:p-6">
+
+  <!-- Main App Wrapper -->
+  <div class="w-full max-w-3xl bg-[#11151f]/95 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden backdrop-blur-md">
+    
+    <!-- Top Header -->
+    <header class="p-5 sm:p-7 border-b border-slate-800/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/20 text-sky-400 text-xs font-bold tracking-wider uppercase mb-2 mono">
+          <span>●</span> SYSTEM AUDIT // 2026.12
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+          Apo Wrapped <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-pink-400">2026</span>
+        </h1>
+        <p class="text-slate-400 text-xs sm:text-sm mt-1">
+          3-year YTÜ speedruns, salted beverages, NixOS purity &amp; 863 Barış Özcan videos.
+        </p>
+      </div>
+
+      <!-- Quick Stat Pill -->
+      <div class="flex sm:flex-col items-center sm:items-end justify-between bg-slate-900/90 border border-slate-800 rounded-xl px-4 py-2.5">
+        <span class="text-[11px] uppercase tracking-wider text-slate-500 mono">Playback Speed</span>
+        <span class="text-lg font-extrabold text-emerald-400 mono">2.50x</span>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 bg-slate-950/60 border-b border-slate-800/80">
+      <button onclick="switchTab('graphs')" id="tab-graphs" class="tab-active py-2.5 px-3 rounded-xl border border-slate-800 text-xs sm:text-sm font-bold text-slate-300 transition flex items-center justify-center gap-1.5">
+        <span>📈</span> 2025→2026 &amp; Graphs
+      </button>
+      <button onclick="switchTab('quiz')" id="tab-quiz" class="py-2.5 px-3 rounded-xl border border-slate-800 text-xs sm:text-sm font-bold text-slate-300 hover:bg-slate-900 transition flex items-center justify-center gap-1.5">
+        <span>🧠</span> Lore Quiz (14Q)
+      </button>
+      <button onclick="switchTab('tier')" id="tab-tier" class="py-2.5 px-3 rounded-xl border border-slate-800 text-xs sm:text-sm font-bold text-slate-300 hover:bg-slate-900 transition flex items-center justify-center gap-1.5">
+        <span>📊</span> Tier List
+      </button>
+      <button onclick="switchTab('roasts')" id="tab-roasts" class="py-2.5 px-3 rounded-xl border border-slate-800 text-xs sm:text-sm font-bold text-slate-300 hover:bg-slate-900 transition flex items-center justify-center gap-1.5">
+        <span>🔥</span> Brutal Roasts
+      </button>
+    </nav>
+
+    <!-- SECTION 0: 2025 VS 2026 & MONTHLY GRAPHS -->
+    <section id="view-graphs" class="p-5 sm:p-7 animate-fade space-y-6">
+      
+      <!-- 2025 vs 2026 Diff Table -->
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold text-white">git diff 2025..2026</h2>
+            <p class="text-xs sm:text-sm text-slate-400">How the baseline evolved from 2025 into peak 2026 madness.</p>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 mono">+142 side quests</span>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div class="p-4 rounded-xl bg-slate-950/80 border border-rose-500/20">
+            <div class="text-xs font-bold text-rose-400 uppercase tracking-wider mb-2 mono">- 2025 Baseline (The Setup)</div>
+            <ul class="space-y-2 text-xs sm:text-sm text-slate-400">
+              <li>• Carrying failed YTÜ courses &amp; staring down a standard 4-year timeline</li>
+              <li>• Normal human media playback speeds (1.0x–1.5x)</li>
+              <li>• Passive consumer of Flash games &amp; YouTube essays</li>
+              <li>• Assuming a standard corporate internship was inevitable</li>
+              <li>• Thinking a phone was a POCO X5 Pro without checking the back glass</li>
+              <li>• Zero personal cloud infrastructure or headless Pi fleet</li>
+            </ul>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-950/80 border border-emerald-500/25">
+            <div class="text-xs font-bold text-emerald-400 uppercase tracking-wider mb-2 mono">+ 2026 Reality (The Unraveling)</div>
+            <ul class="space-y-2 text-xs sm:text-sm text-slate-200">
+              <li>• Clearing the backlog to speedrun graduation in 3 years (May 2027)</li>
+              <li>• Architecting <code class="text-sky-400">AppRound</code> (TaskRound / HabitRound) minimalist productivity suite</li>
+              <li>• Defaulting <code class="text-sky-400">mpv</code> to 2.5x speed until real humans sound drugged</li>
+              <li>• Decompiling <code class="text-pink-400">Best Farm.swf</code> &amp; scoring 863 Barış Özcan videos</li>
+              <li>• Co-founding Anka Özel Ders + A/B testing fake-project CVs</li>
+              <li>• Writing SIMD SHA-256 &amp; LZSS in Zig 0.15.2 + a 33x33 16-color visual matrix</li>
+              <li>• GCP Slack Socket Mode agent + Raspberry Pi <code class="text-sky-400">*arr</code> / <code class="text-sky-400">OpenRoute</code> fleet</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive SVG Trajectory Chart -->
+      <div class="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-white">2026 Monthly Chaos Telemetry</h3>
+            <p class="text-xs text-slate-400">Click any month node on the chart to inspect what actually happened.</p>
+          </div>
+          <div class="flex flex-wrap gap-3 text-[11px] mono">
+            <span class="flex items-center gap-1.5 text-sky-400"><span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span> Coding / Systems</span>
+            <span class="flex items-center gap-1.5 text-pink-400"><span class="w-2.5 h-2.5 rounded-full bg-pink-400 inline-block"></span> Unhinged Detours</span>
+            <span class="flex items-center gap-1.5 text-emerald-400"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> Academic / Grind</span>
+          </div>
+        </div>
+
+        <div class="w-full overflow-x-auto">
+          <svg id="year-chart" viewBox="0 0 720 230" class="w-full min-w-[540px] h-auto select-none"></svg>
+        </div>
+
+        <!-- Selected Month Inspector -->
+        <div id="month-inspector" class="mt-4 p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div id="mi-title" class="text-xs font-bold text-sky-400 uppercase tracking-wider mono">APR–MAY 2026 // INFRASTRUCTURE &amp; URBEX ARC</div>
+            <div id="mi-desc" class="text-xs sm:text-sm text-slate-300 mt-1">Exploring high-voltage power pylons, concrete viaducts &amp; liminal spaces across Istanbul, then pivoting into Neoplan double-decker bus deck heights and private lake blueprints.</div>
+          </div>
+          <div id="mi-stat" class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-pink-400 mono">
+            Chaos Index: 94/100
+          </div>
+        </div>
+      </div>
+
+      <!-- Time Allocation Breakdown Bars -->
+      <div class="p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3">
+        <h3 class="text-base font-bold text-white">Estimated 2026 Brain Bandwidth Allocation</h3>
+        <div id="bandwidth-bars" class="space-y-2.5 text-xs sm:text-sm"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 1: LORE QUIZ -->
+    <main id="view-quiz" class="hidden p-5 sm:p-7 animate-fade">
+      <div id="quiz-active">
+        <div class="flex justify-between items-center text-xs font-bold text-slate-400 mb-2 mono">
+          <span id="q-counter">QUESTION 1 / 14</span>
+          <span id="q-score-live" class="text-sky-400">SCORE: 0</span>
+        </div>
+        <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mb-6">
+          <div id="progress-bar" class="h-full bg-gradient-to-r from-sky-400 to-pink-400 transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <h2 id="q-text" class="text-lg sm:text-xl font-bold text-white leading-snug mb-5"></h2>
+
+        <div id="options-container" class="grid gap-2.5"></div>
+
+        <div id="roast-feedback" class="hidden mt-5 p-4 rounded-xl bg-slate-950/90 border-l-4 border-pink-500 text-xs sm:text-sm text-slate-300 leading-relaxed"></div>
+
+        <button id="next-btn" onclick="nextQuestion()" class="hidden mt-5 w-full py-3.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-sm sm:text-base transition cursor-pointer">
+          Next Question →
+        </button>
+      </div>
+
+      <div id="quiz-results" class="hidden text-center py-6">
+        <div class="inline-block px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-3 mono">
+          AUDIT COMPLETE
+        </div>
+        <h2 class="text-2xl font-extrabold text-white">Final Lore Score</h2>
+        <div id="final-score" class="text-5xl sm:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-pink-400 my-4 mono"></div>
+        <p id="final-diagnosis" class="text-slate-400 text-sm sm:text-base max-w-md mx-auto mb-6 leading-relaxed"></p>
+        <button onclick="restartQuiz()" class="px-6 py-3 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-bold text-sm transition cursor-pointer">
+          Run It Back
+        </button>
+      </div>
+    </main>
+
+    <!-- SECTION 2: INTERACTIVE TIER LIST -->
+    <section id="view-tier" class="hidden p-5 sm:p-7 animate-fade">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-white">2026 Life Choices Tier List</h2>
+          <p class="text-xs sm:text-sm text-slate-400">Click any item pill to cycle it through S → A → B → C → D → F.</p>
+        </div>
+        <button onclick="resetTiers()" class="self-start sm:self-auto px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 border border-slate-700 transition">
+          Reset Default
+        </button>
+      </div>
+
+      <div id="tier-board" class="space-y-2.5"></div>
+    </section>
+
+    <!-- SECTION 3: BRUTAL ROASTS -->
+    <section id="view-roasts" class="hidden p-5 sm:p-7 animate-fade">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-white">Unfiltered 2026 Roast Feed</h2>
+          <p class="text-xs sm:text-sm text-slate-400">Perspectives from the victims of your 2026 side quests.</p>
+        </div>
+        <button onclick="randomRoast()" class="px-3.5 py-2 rounded-xl bg-pink-500/20 hover:bg-pink-500/30 border border-pink-500/40 text-pink-300 text-xs font-bold transition">
+          🎲 Extra Burn
+        </button>
+      </div>
+
+      <div id="featured-roast" class="hidden mb-4 p-4 rounded-xl bg-gradient-to-r from-pink-500/15 to-amber-500/10 border border-pink-500/30 text-sm text-pink-100 font-medium"></div>
+
+      <div class="grid gap-3.5">
+        <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800">
+          <div class="flex items-center gap-2 text-xs font-bold text-sky-400 uppercase tracking-wider mb-1.5 mono">
+            <span>🏠</span> Your KYK Dorm Roommates
+          </div>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            "Bro is living in a four-person dorm room culturing raw milk süzme yoğurt like a 14th-century peasant, saving boiled potato water for soup, drinking salted Fanta, and watching YouTube at 2.5x speed while planning which Neoplan double-decker bus he’s going to park next to his private lake. My guy, start by matching your charging brick to your actual Redmi."
+          </p>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800">
+          <div class="flex items-center gap-2 text-xs font-bold text-emerald-400 uppercase tracking-wider mb-1.5 mono">
+            <span>💼</span> An Exhausted Tech Recruiter
+          </div>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            "Let me get this straight: you're speedrunning a four-year YTÜ Economics degree in three years, debating Hume's Is-Ought problem, designing your own AppRound productivity suite because existing apps have too much bloat, A/B testing fabricated CV projects, and your real GitHub has a Playwright scraper for refrigerator price-per-liter ratios and an Elon Musk sentiment tracker across 863 Barış Özcan videos. You're hired—just stay away from the office coffee machine."
+          </p>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800">
+          <div class="flex items-center gap-2 text-xs font-bold text-amber-400 uppercase tracking-wider mb-1.5 mono">
+            <span>💻</span> Your Hardware &amp; OS Fleet
+          </div>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            "You preach NixOS purity and slander Arch every chance you get, yet you daily-drive EndeavourOS, put Windows natively on an Apple Silicon M1 Mac like a psychopath just to play <em>Killing Floor</em>, and left your ROG Ally stranded on Arch while exiling a pair of headphones over a Micro-USB port. Pick an operating system and go touch grass."
+          </p>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800">
+          <div class="flex items-center gap-2 text-xs font-bold text-pink-400 uppercase tracking-wider mb-1.5 mono">
+            <span>👅</span> Your Central Nervous System
+          </div>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            "You refuse a single drop of alcohol because 'ethanol is a literal toxin,' yet you willingly dump table salt into Fanta, salt into black instant Nescafé Matinal, and Oralet powder into Sprite. Your liver is pristine, but your taste buds have Stockholm syndrome."
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+<script>
+// --- TAB NAVIGATION ---
+function switchTab(tab) {
+  ['graphs', 'quiz', 'tier', 'roasts'].forEach(t => {
+    document.getElementById(`view-${t}`).classList.add('hidden');
+    document.getElementById(`tab-${t}`).classList.remove('tab-active');
+  });
+  document.getElementById(`view-${tab}`).classList.remove('hidden');
+  document.getElementById(`tab-${tab}`).classList.add('tab-active');
+}
+
+// --- 2026 MONTHLY CHART DATA & RENDERER ---
+const monthlyLore = [
+  { m: "Jan", code: 55, chaos: 40, acad: 75, title: "JAN 2026 // THE CLEANUP & APPROUND", desc: "Clearing past failed YTÜ courses, locking in the 3-year graduation math, and sketching the minimalist AppRound ecosystem.", stat: "Memorization: 0%" },
+  { m: "Feb", code: 70, chaos: 65, acad: 65, title: "FEB 2026 // SCRAPER ECONOMICS", desc: "Writing the Playwright ₺/L refrigerator efficiency crawler and launching Anka Özel Ders infrastructure.", stat: "Fridges Indexed: 400+" },
+  { m: "Mar", code: 80, chaos: 75, acad: 60, title: "MAR 2026 // SENTIMENT & SWF NECROMANCY", desc: "Scoring 863 Barış Özcan videos for Elon Musk sentiment & decompiling Best Farm.swf to extract SVG sprites.", stat: "Videos Parsed: 863" },
+  { m: "Apr", code: 60, chaos: 92, acad: 55, title: "APR 2026 // PYLONS & VIADUCTS", desc: "Urban exploring Istanbul high-voltage power pylons, concrete viaducts, and liminal zones.", stat: "Chaos Index: 92/100" },
+  { m: "May", code: 65, chaos: 96, acad: 70, title: "MAY 2026 // DOUBLE-DECKER & LAKE BLUEPRINT", desc: "Researching Neoplan Skyliner L deck heights, 2027 Ducato van builds, and digging a private lake on rural land.", stat: "Bus Decks: 2" },
+  { m: "Jun", code: 75, chaos: 85, acad: 50, title: "JUN 2026 // MURATLI BIKE & ZOMBIE FICTION", desc: "Strapping a basket onto a bike in Muratlı, drafting a Killing Floor novel, and guarding stand-up PDFs from AI.", stat: "Novels Started: 1" },
+  { m: "Jul", code: 88, chaos: 78, acad: 45, title: "JUL 2026 // ZIG 0.15.2 & 16-COLOR MATRIX", desc: "Multi-threaded SIMD SHA-256 benchmarks & LZSS compression in Zig, plus a 33x33 16-color QR-killer visual data matrix.", stat: "Target: <200ms" },
+  { m: "Aug", code: 82, chaos: 88, acad: 50, title: "AUG 2026 // AUTOMATION & CS2 .DEM PARSING", desc: "Factorio: Space Age logistics, Kittens Game Paragon resets, scraping HLTV IEM Rio .dem replays, and coding a torrent tycoon.", stat: "Sleep: Optional" },
+  { m: "Sep", code: 78, chaos: 90, acad: 72, title: "SEP 2026 // DORM ALCHEMY & CV A/B TESTS", desc: "Culturing süzme yoğurt in a 4-person KYK room, saving potato water for soup, and sending fake-project CVs.", stat: "Internships: 0" },
+  { m: "Oct", code: 92, chaos: 84, acad: 78, title: "OCT 2026 // OS MUSICAL CHAIRS & OPENROUTE", desc: "EndeavourOS daily driving, native Windows on an M1 Mac for Killing Floor, self-hosting OpenRoute Engine, and GCP Slack agent.", stat: "Distros Touched: 6+" },
+  { m: "Nov", code: 90, chaos: 89, acad: 82, title: "NOV 2026 // ONI LLM MOD & HARDWARE BETRAYALS", desc: "Coding AILink in C# so an LLM plays Oxygen Not Included; realizing your POCO X5 Pro actually says 108MP Redmi.", stat: "Sit-Ups: 55+" },
+  { m: "Dec", code: 86, chaos: 95, acad: 88, title: "DEC 2026 // PEAK WRAP & SALTED FANTA", desc: "Debating Hume & Austrian economics while auditing the whole year at 2.5x speed with salted Fanta and zero ethanol.", stat: "Ethanol: 0.00g" }
+];
+
+function renderYearChart() {
+  const svg = document.getElementById('year-chart');
+  const padL = 36, padR = 20, padT = 20, padB = 34;
+  const w = 720 - padL - padR;
+  const h = 230 - padT - padB;
+  const stepX = w / (monthlyLore.length - 1);
+
+  let html = '';
+  // Horizontal grid lines
+  [0, 25, 50, 75, 100].forEach(val => {
+    const y = padT + h - (val / 100) * h;
+    html += `<line x1="${padL}" y1="${y}" x2="${720 - padR}" y2="${y}" stroke="#1e293b" stroke-dasharray="3,3" />`;
+    html += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#64748b" font-size="10" font-family="JetBrains Mono, monospace">${val}</text>`;
+  });
+
+  const makePath = (key) => monthlyLore.map((d, i) => {
+    const x = padL + i * stepX;
+    const y = padT + h - (d[key] / 100) * h;
+    return `${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+  }).join(' ');
+
+  html += `<path d="${makePath('acad')}" fill="none" stroke="#34d399" stroke-width="2.2" opacity="0.85" />`;
+  html += `<path d="${makePath('code')}" fill="none" stroke="#38bdf8" stroke-width="2.5" />`;
+  html += `<path d="${makePath('chaos')}" fill="none" stroke="#f472b6" stroke-width="2.5" />`;
+
+  // Interactive month columns & dots
+  monthlyLore.forEach((d, i) => {
+    const x = padL + i * stepX;
+    const yChaos = padT + h - (d.chaos / 100) * h;
+    const yCode = padT + h - (d.code / 100) * h;
+    html += `<text x="${x}" y="${230 - 10}" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="JetBrains Mono, monospace">${d.m}</text>`;
+    html += `<circle cx="${x}" cy="${yCode}" r="3.5" fill="#38bdf8" />`;
+    html += `<circle cx="${x}" cy="${yChaos}" r="4.5" fill="#f472b6" stroke="#090b10" stroke-width="1.5" />`;
+    html += `<rect x="${x - stepX / 2}" y="${padT}" width="${stepX}" height="${h + 24}" fill="transparent" style="cursor:pointer" onclick="selectMonth(${i})" />`;
+  });
+
+  svg.innerHTML = html;
+  selectMonth(4); // Default highlight May
+}
+
+function selectMonth(idx) {
+  const d = monthlyLore[idx];
+  document.getElementById('mi-title').textContent = d.title;
+  document.getElementById('mi-desc').textContent = d.desc;
+  document.getElementById('mi-stat').textContent = d.stat;
+}
+
+const bandwidthData = [
+  { label: "Over-engineering scripts, Zig benchmarks, ONI mods & Linux configs", pct: 34, color: "bg-sky-400" },
+  { label: "Deriving YTÜ Economics from first principles & running Anka Özel Ders", pct: 26, color: "bg-emerald-400" },
+  { label: "Factorio: Space Age, Kittens Game & CS2 .dem replay parsing", pct: 18, color: "bg-purple-400" },
+  { label: "Researching double-decker buses, private lakes & Ermenek dam logistics", pct: 12, color: "bg-amber-400" },
+  { label: "Dorm dairy fermentation, potato soup economics & salted beverage R&D", pct: 10, color: "bg-pink-400" }
+];
+
+function renderBandwidthBars() {
+  const box = document.getElementById('bandwidth-bars');
+  box.innerHTML = bandwidthData.map(item => `
+    <div>
+      <div class="flex justify-between text-xs mb-1">
+        <span class="text-slate-300">${item.label}</span>
+        <span class="text-slate-400 font-bold mono">${item.pct}%</span>
+      </div>
+      <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+        <div class="h-full ${item.color} rounded-full" style="width: ${item.pct}%"></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// --- QUIZ DATA & LOGIC ---
+const questions = [
+  {
+    q: "How many Barış Özcan videos did you scrape and sentiment-score just to graph his opinion of Elon Musk?",
+    opts: ["142 videos", "420 videos", "863 videos", "1,204 videos"],
+    ans: 2,
+    roast: "863 videos. You chained yt-dlp and the Gemini API to turn an entire YouTube channel into an Elon Musk sentiment time series."
+  },
+  {
+    q: "What exact unit-economics metric did your custom Playwright scraper compute across Turkish e-commerce sites?",
+    opts: ["Calories per Lira (kcal/₺)", "Price per Liter (₺/L) of refrigerators", "Frames per Watt on ROG Ally", "Pages per Minute of Russian novellas"],
+    ans: 1,
+    roast: "₺/L. Nobody in Türkiye buys cold air storage with stricter quantitative rigor than you."
+  },
+  {
+    q: "Why did you ban the Anker Soundcore Life Q20 headphones from your KYK dorm?",
+    opts: ["Wrong color", "Dead ANC, heavy bass, and Micro-USB", "Too quiet at 2.5x speed", "Your roommate broke them"],
+    ans: 1,
+    roast: "Broken ANC + heavy bass + Micro-USB = instant exile. Standards are standards."
+  },
+  {
+    q: "Which cursed beverage combo did you NOT defend in 2026?",
+    opts: ["Table salt in Fanta", "Salt in black Nescafé Matinal", "Oralet mixed with Sprite", "Vodka mixed with Ayran"],
+    ans: 3,
+    roast: "Ethanol is a literal toxin, so Vodka + Ayran is strictly banned—unlike salted Fanta, which you voluntarily drank."
+  },
+  {
+    q: "What was actually printed on the back of the phone you initially thought had a POCO X5 Pro body?",
+    opts: ["Nothing, blank glass", "108MP and Redmi", "Designed in California", "Property of KYK"],
+    ans: 1,
+    roast: "It literally said '108MP' and 'Redmi' on the back while charging at snail speed off a non-Xiaomi brick."
+  },
+  {
+    q: "What terminal alias did you configure to launch your local Odysseus AI workspace on MX Linux (without Docker or systemd)?",
+    opts: ["zeus", "odin", "apo-ai", "nix"],
+    ans: 1,
+    roast: "'odin'—because running Docker or systemd would have been way too mainstream."
+  },
+  {
+    q: "Which double-decker coach did you research deck heights and electric motor conversions for as a future motorhome?",
+    opts: ["Neoplan Skyliner L", "Ikarus 280", "Mercedes Sprinter", "Ford Transit"],
+    ans: 0,
+    roast: "Neoplan Skyliner L (and Setra S 531 DT). Step 1: Graduate YTÜ in May 2027. Step 2: Ducato van. Step 3: Double-decker bus next to a private lake."
+  },
+  {
+    q: "How did you teach your mom mouse and computer navigation on a Linux PC?",
+    opts: ["Factorio circuit tutorials", "Co-op Don't Starve Together", "Vimtutor", "CS2 demo reviews"],
+    ans: 1,
+    roast: "Surviving Wilson runs in Don't Starve Together is peak Linux onboarding."
+  },
+  {
+    q: "What C# Harmony mod did you build so an LLM could play a colony survival game for you?",
+    opts: ["FactorioGPT", "AILink for Oxygen Not Included", "KittenBot", "RimMind"],
+    ans: 1,
+    roast: "AILink for Oxygen Not Included—delegating dupe suffocation management directly to an LLM."
+  },
+  {
+    q: "Why did you spin up a GCP Always-Free e2-micro Linux agent wired into Slack Socket Mode?",
+    opts: ["To mine crypto", "To avoid creating a Telegram account or using Discord", "To host Anka Özel Ders", "To run Windows 11"],
+    ans: 1,
+    roast: "Peak anti-Telegram / anti-Discord dedication: deploying cloud infrastructure just so you don't have to install a chat app."
+  },
+  {
+    q: "Why did you DNF (Did Not Finish) Tolstoy's Anna Karenina in 2026?",
+    opts: ["Too sad", "Too much filler prose", "Couldn't find a Turkish translation", "Lost the bookmark"],
+    ans: 1,
+    roast: "Zero tolerance for literary filler—meanwhile, spending 400 hours optimizing Fulgora scrap recycling in Factorio is completely essential."
+  },
+  {
+    q: "What did you refuse to pour down the drain in your KYK dorm because wasting nutrients is irrational?",
+    opts: ["Expired energy drinks", "Starchy boiled potato water (turned into soup)", "Leftover pickle brine", "Melted ice cream"],
+    ans: 1,
+    roast: "Boiled potato water = free soup base. Peak dorm thermodynamics."
+  },
+  {
+    q: "Which obscure regional career pivot showed up on your 2026 brainstorming radar alongside a marketing agency?",
+    opts: ["Oil rig diver in Baku", "Private-sector dam / logistics manager in Ermenek, Karaman", "Ski instructor in Uludağ", "Olive oil exporter in Ayvalık"],
+    ans: 1,
+    roast: "From quantitative fraud forensics to dam logistics in Ermenek—your career roadmap has zero guardrails."
+  },
+  {
+    q: "What Flash game's .swf file did you decompile to automate SVG sprite extraction for a remake?",
+    opts: ["Age of War", "Best Farm", "Happy Wheels", "Bloons TD 4"],
+    ans: 1,
+    roast: "Decompiling Best Farm.swf to extract vector sprites is peak 'I could just play a modern game, or I could reverse-engineer 2009 Flash bytecode.'"
+  }
+];
+
+let currentIdx = 0;
+let score = 0;
+
+function renderQuestion() {
+  const item = questions[currentIdx];
+  document.getElementById('q-counter').textContent = `QUESTION ${currentIdx + 1} / ${questions.length}`;
+  document.getElementById('q-score-live').textContent = `SCORE: ${score}`;
+  document.getElementById('progress-bar').style.width = `${(currentIdx / questions.length) * 100}%`;
+  document.getElementById('q-text').textContent = item.q;
+
+  const container = document.getElementById('options-container');
+  container.innerHTML = '';
+  document.getElementById('roast-feedback').classList.add('hidden');
+  document.getElementById('next-btn').classList.add('hidden');
+
+  item.opts.forEach((optText, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'w-full text-left p-4 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-sm sm:text-base text-slate-200 font-medium transition flex items-center gap-3';
+    btn.innerHTML = `<span class="w-6 h-6 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold text-slate-400 mono shrink-0">${String.fromCharCode(65 + i)}</span><span>${optText}</span>`;
+    btn.onclick = () => handleAnswer(i, btn);
+    container.appendChild(btn);
+  });
+}
+
+function handleAnswer(selectedIndex, clickedBtn) {
+  const item = questions[currentIdx];
+  const buttons = document.getElementById('options-container').querySelectorAll('button');
+  buttons.forEach(b => b.disabled = true);
+
+  if (selectedIndex === item.ans) {
+    score++;
+    clickedBtn.classList.remove('bg-slate-900/90', 'border-slate-700/80');
+    clickedBtn.classList.add('bg-emerald-500/15', 'border-emerald-400', 'text-emerald-300');
+  } else {
+    clickedBtn.classList.remove('bg-slate-900/90', 'border-slate-700/80');
+    clickedBtn.classList.add('bg-rose-500/15', 'border-rose-400', 'text-rose-300');
+    buttons[item.ans].classList.remove('bg-slate-900/90', 'border-slate-700/80');
+    buttons[item.ans].classList.add('bg-emerald-500/15', 'border-emerald-400', 'text-emerald-300');
+  }
+
+  document.getElementById('q-score-live').textContent = `SCORE: ${score}`;
+  const fb = document.getElementById('roast-feedback');
+  fb.textContent = item.roast;
+  fb.classList.remove('hidden');
+  document.getElementById('next-btn').classList.remove('hidden');
+}
+
+function nextQuestion() {
+  currentIdx++;
+  if (currentIdx < questions.length) {
+    renderQuestion();
+  } else {
+    showResults();
+  }
+}
+
+function showResults() {
+  document.getElementById('quiz-active').classList.add('hidden');
+  document.getElementById('quiz-results').classList.remove('hidden');
+  document.getElementById('final-score').textContent = `${score} / ${questions.length}`;
+
+  let diag = '';
+  if (score >= 9) {
+    diag = "Photographic memory of every single unhinged side quest. You spent 2026 operating at 2.5x speed and somehow retained all of it.";
+  } else if (score >= 6) {
+    diag = "Strong recall—you remember the main arcs, though you clearly blacked out during a couple of Linux distro hops.";
+  } else {
+    diag = "You lived 2026 so fast that even you forgot half the scripts you wrote at 3 AM.";
+  }
+  document.getElementById('final-diagnosis').textContent = diag;
+}
+
+function restartQuiz() {
+  currentIdx = 0;
+  score = 0;
+  document.getElementById('quiz-results').classList.add('hidden');
+  document.getElementById('quiz-active').classList.remove('hidden');
+  renderQuestion();
+}
+
+// --- INTERACTIVE TIER LIST ---
+const tierMeta = [
+  { id: 'S', label: 'S', color: 'bg-rose-500 text-slate-950', desc: 'Peak Genius' },
+  { id: 'A', label: 'A', color: 'bg-amber-400 text-slate-950', desc: 'Respectable' },
+  { id: 'B', label: 'B', color: 'bg-emerald-400 text-slate-950', desc: 'Chaotic Neutral' },
+  { id: 'C', label: 'C', color: 'bg-sky-400 text-slate-950', desc: 'Questionable' },
+  { id: 'D', label: 'D', color: 'bg-purple-400 text-slate-950', desc: 'Seek Help' },
+  { id: 'F', label: 'F', color: 'bg-slate-600 text-white', desc: 'Banned' }
+];
+
+const defaultTierItems = [
+  { text: "3-Year YTÜ İktisat Speedrun", tier: "S" },
+  { text: "AppRound Productivity Ecosystem", tier: "S" },
+  { text: "Anka Özel Ders", tier: "S" },
+  { text: "GCP Slack Agent (No Telegram/Discord)", tier: "S" },
+  { text: "55+ Unbroken Sit-Ups", tier: "S" },
+  { text: "Zig 0.15.2 SIMD SHA-256 & LZSS", tier: "A" },
+  { text: "33x33 16-Color Visual Data Matrix", tier: "A" },
+  { text: "AILink LLM Mod for ONI", tier: "A" },
+  { text: "Teaching Mom Mouse via Don't Starve", tier: "A" },
+  { text: "Zero Alcohol ('Ethanol is a Toxin')", tier: "A" },
+  { text: "Self-Hosted OpenRoute & *arr Pi Fleet", tier: "A" },
+  { text: "Muratlı Bike + Basket Commutes", tier: "A" },
+  { text: "₺/L Refrigerator Scraper", tier: "B" },
+  { text: "863 Barış Özcan Elon Sentiment Study", tier: "B" },
+  { text: "CS2 IEM Rio .dem Replay Parser", tier: "B" },
+  { text: "Windows Native on M1 Mac", tier: "B" },
+  { text: "Istanbul Viaduct & Pylon Urbex", tier: "B" },
+  { text: "Neoplan Double-Decker & Private Lake Plan", tier: "B" },
+  { text: "Dorm-Room Raw Milk Süzme Yoğurt", tier: "C" },
+  { text: "Boiled Potato Water Soup Economics", tier: "C" },
+  { text: "Decompiling Best Farm.swf", tier: "C" },
+  { text: "2.5x Speed mpv Brainrot", tier: "C" },
+  { text: "Shampoo Rationing & Softener Boycott", tier: "C" },
+  { text: "Fake-Project CV A/B Testing", tier: "D" },
+  { text: "Salt in Fanta & Black Coffee", tier: "D" },
+  { text: "Oralet + Sprite Mixology", tier: "D" },
+  { text: "Thinking Redmi Was a POCO X5 Pro", tier: "D" },
+  { text: "Micro-USB & Heavy Bass Headphones", tier: "F" },
+  { text: "Anna Karenina Filler Chapters", tier: "F" }
+];
+
+let tierItems = JSON.parse(JSON.stringify(defaultTierItems));
+
+function renderTiers() {
+  const board = document.getElementById('tier-board');
+  board.innerHTML = '';
+
+  tierMeta.forEach(t => {
+    const row = document.createElement('div');
+    row.className = 'flex items-stretch rounded-xl overflow-hidden border border-slate-800 bg-slate-900/70';
+
+    const labelBox = document.createElement('div');
+    labelBox.className = `w-16 sm:w-20 shrink-0 flex flex-col items-center justify-center p-2 font-black text-xl mono ${t.color}`;
+    labelBox.innerHTML = `<span>${t.label}</span><span class="text-[9px] uppercase tracking-tighter opacity-80 font-sans text-center leading-tight mt-0.5">${t.desc}</span>`;
+
+    const itemsBox = document.createElement('div');
+    itemsBox.className = 'flex-1 p-2.5 flex flex-wrap gap-2 items-center min-h-[58px]';
+
+    tierItems.forEach((item, idx) => {
+      if (item.tier === t.id) {
+        const chip = document.createElement('button');
+        chip.className = 'tier-chip px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm text-slate-200 font-medium text-left';
+        chip.textContent = item.text;
+        chip.title = 'Click to cycle tier';
+        chip.onclick = () => cycleItemTier(idx);
+        itemsBox.appendChild(chip);
+      }
+    });
+
+    row.appendChild(labelBox);
+    row.appendChild(itemsBox);
+    board.appendChild(row);
+  });
+}
+
+function cycleItemTier(idx) {
+  const order = ['S', 'A', 'B', 'C', 'D', 'F'];
+  const current = tierItems[idx].tier;
+  const next = order[(order.indexOf(current) + 1) % order.length];
+  tierItems[idx].tier = next;
+  renderTiers();
+}
+
+function resetTiers() {
+  tierItems = JSON.parse(JSON.stringify(defaultTierItems));
+  renderTiers();
+}
+
+// --- RANDOM EXTRA ROASTS ---
+const extraRoasts = [
+  "You built a 33x33 16-color visual data matrix decoder from scratch, yet couldn't decode the word 'Redmi' printed on the back of your own phone.",
+  "Designing AppRound because commercial task managers have too much UI bloat, while simultaneously maintaining a spreadsheet of double-decker Neoplan bus deck heights.",
+  "Saving starchy potato water for soup while writing multi-threaded SIMD SHA-256 benchmarks in Zig 0.15.2 is peak Turkish student duality.",
+  "You hate rote memorization so much you'd rather derive an entire econometrics proof from scratch during an exam than remember one formula.",
+  "Your Raspberry Pi fleet has stricter operational security around Prowlarr API keys than most mid-sized fintech startups."
+];
+
+function randomRoast() {
+  const box = document.getElementById('featured-roast');
+  const pick = extraRoasts[Math.floor(Math.random() * extraRoasts.length)];
+  box.textContent = `💥 ${pick}`;
+  box.classList.remove('hidden');
+}
+
+// Initialize
+renderYearChart();
+renderBandwidthBars();
+renderQuestion();
+renderTiers();
+</script>
+</body>
+</html>
