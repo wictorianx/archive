@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apo Bingo — 2026 Retrospective & 2027 Prophecies</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: #090b10;
+    color: #e2e8f0;
+    overflow-x: hidden;
+  }
+  .mono {
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .bingo-cell {
+    transition: all 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    user-select: none;
+  }
+  .bingo-cell:hover {
+    transform: translateY(-2px);
+  }
+  .bingo-cell:active {
+    transform: scale(0.96);
+  }
+  .cell-marked {
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(244, 114, 182, 0.22));
+    border-color: #38bdf8;
+    color: #ffffff;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.18);
+  }
+  .cell-winning {
+    background: linear-gradient(135deg, rgba(52, 211, 153, 0.3), rgba(56, 189, 248, 0.3));
+    border-color: #34d399 !important;
+    box-shadow: 0 0 24px rgba(52, 211, 153, 0.35);
+  }
+  @keyframes popIn {
+    0% { transform: scale(0.92); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .animate-pop {
+    animation: popIn 0.22s ease-out forwards;
+  }
+</style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-3 sm:p-6 bg-[radial-gradient(circle_at_top,rgba(56,189,248,0.08),transparent_50%)]">
+
+  <div class="w-full max-w-3xl bg-[#10141f]/95 border border-slate-800 rounded-2xl shadow-2xl p-4 sm:p-7 backdrop-blur-md">
+    
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800">
+      <div>
+        <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-pink-500/10 border border-pink-500/25 text-pink-400 text-[11px] font-bold tracking-wider uppercase mb-1.5 mono">
+          <span>🎯</span> 5×5 CHAOS AUDIT
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+          Apo <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-pink-400">Bingo</span>
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+          Tap squares you've actually triggered. Switch decks between 2026 Lore &amp; 2027 Prophecies.
+        </p>
+      </div>
+
+      <!-- Deck Selector & Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800">
+          <button id="mode-2026" onclick="setMode('2026')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-400 text-slate-950 transition mono cursor-pointer">
+            2026 Lore
+          </button>
+          <button id="mode-2027" onclick="setMode('2027')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition mono cursor-pointer">
+            2027 Card
+          </button>
+        </div>
+        <button onclick="shuffleBoard()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition mono cursor-pointer">
+          🔀 Shuffle
+        </button>
+        <button onclick="clearBoard()" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-bold text-slate-400 hover:text-white transition mono cursor-pointer">
+          Reset
+        </button>
+      </div>
+    </div>
+
+    <!-- Status Banner -->
+    <div class="my-4 flex items-center justify-between px-4 py-2.5 rounded-xl bg-slate-950/80 border border-slate-800/90">
+      <div class="flex items-center gap-3 text-xs sm:text-sm">
+        <span class="text-slate-400">Marked: <strong id="marked-count" class="text-sky-400 mono">1 / 25</strong></span>
+        <span class="text-slate-600">|</span>
+        <span class="text-slate-400">Bingos: <strong id="bingo-count" class="text-emerald-400 mono">0</strong></span>
+      </div>
+      <div id="bingo-banner" class="hidden px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-extrabold tracking-wide uppercase mono animate-pop">
+        🎉 BINGO ACHIEVED!
+      </div>
+    </div>
+
+    <!-- B-I-N-G-O Column Headers -->
+    <div class="grid grid-cols-5 gap-1.5 sm:gap-2.5 mb-2 text-center font-black text-sm sm:text-lg tracking-widest text-slate-500 mono">
+      <div>B</div>
+      <div>I</div>
+      <div>N</div>
+      <div>G</div>
+      <div>O</div>
+    </div>
+
+    <!-- 5x5 Bingo Grid -->
+    <div id="bingo-grid" class="grid grid-cols-5 gap-1.5 sm:gap-2.5"></div>
+
+    <!-- Footer Note -->
+    <p class="mt-4 text-center text-[11px] text-slate-500 mono">
+      Center tile is always a free space • Winning lines glow emerald automatically
+    </p>
+  </div>
+
+<script>
+const pool2026 = [
+  "Put table salt in Fanta",
+  "Scraped ₺/L fridge efficiency",
+  "Scored 863 Barış Özcan videos",
+  "Watched YouTube at 2.5x speed",
+  "Refused an internship on principle",
+  "Cultured raw milk yoğurt in dorm",
+  "Made soup from boiled potato water",
+  "Thought Redmi was a POCO X5 Pro",
+  "Banned headphones over Micro-USB",
+  "Ran Windows natively on M1 Mac",
+  "Preached NixOS while on Endeavour",
+  "Built GCP Slack bot to avoid Telegram",
+  "Taught mom mouse via Don't Starve",
+  "Decompiled Best Farm .swf sprites",
+  "Wrote SIMD SHA-256 in Zig 0.15.2",
+  "Built 33×33 16-color data matrix",
+  "Coded ONI LLM mod (AILink)",
+  "DNF'd Anna Karenina for filler",
+  "Explored Istanbul viaducts & pylons",
+  "Researched Neoplan bus deck heights",
+  "Strapped a basket to Muratlı bike",
+  "Cranked out 55+ unbroken sit-ups",
+  "Zero alcohol ('ethanol is a toxin')",
+  "Sent fake-project CV for A/B test",
+  "Designed AppRound minimalism suite",
+  "Parsed CS2 IEM Rio .dem replays",
+  "Ate çiğ köfte strictly cold"
+];
+
+const pool2027 = [
+  "Graduate YTÜ İktisat in May 2027",
+  "Zero formulas memorized on finals",
+  "Buy & convert a Fiat Ducato van",
+  "Switch ROG Ally off Arch finally",
+  "Ship AppRound v1.0 publicly",
+  "Run a full 20K race",
+  "Hit 100 unbroken sit-ups",
+  "Scout rural land for private lake",
+  "Open-source the 16-color QR killer",
+  "Never touch Telegram or Discord",
+  "Land an offer from an unhinged CV",
+  "Scale Anka Özel Ders tutors",
+  "Put salt in a brand new beverage",
+  "Finish the Killing Floor zombie novel",
+  "Perform a live 5-min stand-up set",
+  "Build a custom Factorio modpack",
+  "Self-host another Pi microservice",
+  "Watch a movie at 3.0x speed",
+  "Write a kernel or OS module in Zig",
+  "Buy a second-hand Neoplan bus",
+  "Keep charging brick matched to phone",
+  "Start a new dorm fermentation experiment",
+  "DNF another 800-page classic novel",
+  "Automate Factorio Space Age 100%",
+  "Zero drops of ethanol all year"
+];
+
+let currentMode = '2026';
+let boardTiles = [];
+let marked = new Set([12]); // Center free space always marked
+
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function setMode(mode) {
+  currentMode = mode;
+  document.getElementById('mode-2026').className = mode === '2026'
+    ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-400 text-slate-950 transition mono cursor-pointer'
+    : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition mono cursor-pointer';
+  document.getElementById('mode-2027').className = mode === '2027'
+    ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-pink-400 text-slate-950 transition mono cursor-pointer'
+    : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition mono cursor-pointer';
+  shuffleBoard();
+}
+
+function shuffleBoard() {
+  const source = currentMode === '2026' ? pool2026 : pool2027;
+  const picked = shuffleArray(source).slice(0, 24);
+  const freeText = currentMode === '2026'
+    ? 'FREE SPACE: Black Instant Coffee (No Sugar)'
+    : 'FREE SPACE: 2.50x mpv Playback Speed';
+  picked.splice(12, 0, freeText);
+  boardTiles = picked;
+  marked = new Set([12]);
+  renderBoard();
+}
+
+function clearBoard() {
+  marked = new Set([12]);
+  renderBoard();
+}
+
+function toggleCell(idx) {
+  if (idx === 12) return; // Keep free space locked on
+  if (marked.has(idx)) {
+    marked.delete(idx);
+  } else {
+    marked.add(idx);
+  }
+  renderBoard();
+}
+
+function getWinningLines() {
+  const lines = [];
+  // Rows & Cols
+  for (let i = 0; i < 5; i++) {
+    lines.push([i * 5, i * 5 + 1, i * 5 + 2, i * 5 + 3, i * 5 + 4]);
+    lines.push([i, i + 5, i + 10, i + 15, i + 20]);
+  }
+  // Diagonals
+  lines.push([0, 6, 12, 18, 24]);
+  lines.push([4, 8, 12, 16, 20]);
+
+  const wonLines = lines.filter(line => line.every(idx => marked.has(idx)));
+  const winningCells = new Set(wonLines.flat());
+  return { count: wonLines.length, cells: winningCells };
+}
+
+function renderBoard() {
+  const grid = document.getElementById('bingo-grid');
+  const { count: bingoCount, cells: winningCells } = getWinningLines();
+
+  document.getElementById('marked-count').textContent = `${marked.size} / 25`;
+  document.getElementById('bingo-count').textContent = bingoCount;
+
+  const banner = document.getElementById('bingo-banner');
+  if (bingoCount > 0) {
+    banner.textContent = bingoCount === 1 ? '🎉 BINGO ACHIEVED!' : `🔥 ${bingoCount}× MEGA BINGO!`;
+    banner.classList.remove('hidden');
+  } else {
+    banner.classList.add('hidden');
+  }
+
+  grid.innerHTML = boardTiles.map((text, idx) => {
+    const isMarked = marked.has(idx);
+    const isWin = winningCells.has(idx);
+    const isFree = idx === 12;
+
+    let classes = 'bingo-cell aspect-square p-1.5 sm:p-2.5 rounded-xl border flex flex-col items-center justify-center text-center cursor-pointer relative overflow-hidden ';
+    if (isWin) {
+      classes += 'cell-winning text-emerald-100 font-bold';
+    } else if (isMarked) {
+      classes += 'cell-marked font-semibold';
+    } else {
+      classes += 'bg-slate-900/90 hover:bg-slate-800/90 border-slate-800 text-slate-300 font-medium';
+    }
+
+    return `
+      <button onclick="toggleCell(${idx})" class="${classes}">
+        ${isFree ? '<span class="text-[9px] uppercase tracking-wider text-amber-400 font-extrabold mb-0.5 mono">★ FREE ★</span>' : ''}
+        <span class="text-[10px] sm:text-xs leading-tight line-clamp-4">${text}</span>
+        ${isMarked && !isFree ? '<span class="absolute top-1 right-1.5 text-[10px] text-sky-400 font-bold">✓</span>' : ''}
+      </button>
+    `;
+  }).join('');
+}
+
+// Start with 2026 card
+shuffleBoard();
+</script>
+</body>
+</html>
