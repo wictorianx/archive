@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026: The Tech Tree — Apo Incremental</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: #090b10;
+    color: #e2e8f0;
+    overflow-x: hidden;
+  }
+  .mono {
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .grid-bg {
+    background-image: 
+      linear-gradient(to right, rgba(30, 41, 59, 0.25) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(30, 41, 59, 0.25) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+  .btn-press:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 12px rgba(56, 189, 248, 0.2); }
+    50% { box-shadow: 0 0 22px rgba(244, 114, 182, 0.35); }
+  }
+  .prestige-glow {
+    animation: pulseGlow 2.5s infinite;
+  }
+</style>
+</head>
+<body class="grid-bg min-h-screen flex flex-col items-center p-3 sm:p-5">
+
+  <!-- Main Game Container -->
+  <div class="w-full max-w-4xl bg-[#0f131d]/95 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden backdrop-blur-md">
+
+    <!-- Top Header & Prestige Status -->
+    <header class="p-4 sm:p-6 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-400 text-[11px] font-bold tracking-wider uppercase mb-1.5 mono">
+          <span>⚙️</span> FACTORIO × KITTENS // 2026 EDITION
+        </div>
+        <h1 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+          2026: The Tech Tree
+        </h1>
+        <p class="text-xs text-slate-400">
+          Brew black coffee, derive formulas from scratch, and automate your way to a private lake.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-right">
+          <div class="text-[10px] text-slate-500 uppercase mono">Paragon (Distro Hops)</div>
+          <div id="paragon-display" class="text-sm sm:text-base font-extrabold text-pink-400 mono">0 (+0%)</div>
+        </div>
+        <button onclick="resetSave()" title="Wipe Save" class="p-2.5 rounded-xl bg-slate-900 hover:bg-rose-950/50 border border-slate-800 hover:border-rose-500/40 text-slate-400 hover:text-rose-400 text-xs transition mono">
+          rm -rf
+        </button>
+      </div>
+    </header>
+
+    <!-- Resource Bar -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-4 bg-slate-950/70 border-b border-slate-800">
+      <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+        <div class="flex justify-between items-center text-[11px] text-amber-400 font-bold mono">
+          <span>☕ BLACK COFFEE</span>
+          <span id="rate-coffee" class="text-slate-400">+0.0/s</span>
+        </div>
+        <div id="res-coffee" class="text-lg sm:text-xl font-black text-white mt-1 mono">0</div>
+      </div>
+
+      <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+        <div class="flex justify-between items-center text-[11px] text-sky-400 font-bold mono">
+          <span>📐 1ST-PRINCIPLES</span>
+          <span id="rate-proofs" class="text-slate-400">+0.0/s</span>
+        </div>
+        <div id="res-proofs" class="text-lg sm:text-xl font-black text-white mt-1 mono">0</div>
+      </div>
+
+      <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+        <div class="flex justify-between items-center text-[11px] text-emerald-400 font-bold mono">
+          <span>⚡ LOC / CYCLES</span>
+          <span id="rate-loc" class="text-slate-400">+0.0/s</span>
+        </div>
+        <div id="res-loc" class="text-lg sm:text-xl font-black text-white mt-1 mono">0</div>
+      </div>
+
+      <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+        <div class="flex justify-between items-center text-[11px] text-pink-400 font-bold mono">
+          <span>🌀 CHAOS INDEX</span>
+          <span id="rate-chaos" class="text-slate-400">+0.0/s</span>
+        </div>
+        <div id="res-chaos" class="text-lg sm:text-xl font-black text-white mt-1 mono">0</div>
+      </div>
+    </div>
+
+    <!-- Manual Actions & Event Ticker -->
+    <div class="p-4 border-b border-slate-800 space-y-3">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <button onclick="manualBrew()" class="btn-press py-3 px-4 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-200 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+          <span>☕</span> Brew Nescafé Matinal (<span id="click-coffee-val" class="mono">+1</span>)
+        </button>
+        <button onclick="manualDerive()" class="btn-press py-3 px-4 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-200 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+          <span>📐</span> Derive Exam Formula (<span id="click-proof-val" class="mono">+1</span>)
+        </button>
+        <button onclick="manualCode()" class="btn-press py-3 px-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-200 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+          <span>💻</span> Write 3 AM Script (<span id="click-loc-val" class="mono">+1</span>)
+        </button>
+      </div>
+
+      <!-- Live Console / Event Log -->
+      <div class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800/90 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2 overflow-hidden">
+          <span class="text-xs font-bold text-emerald-400 mono shrink-0">[LOG]</span>
+          <span id="event-log" class="text-xs text-slate-300 truncate mono">Booted EndeavourOS. mpv set to 2.50x. Zero ethanol detected.</span>
+        </div>
+        <span id="speed-badge" class="text-[11px] font-bold text-sky-400 mono shrink-0">1.00x Speed</span>
+      </div>
+    </div>
+
+    <!-- Main Gameplay Columns: Automation Buildings & Tech Tree -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-800">
+      
+      <!-- Left: Automation & Infrastructure -->
+      <div class="p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-200 mono">🏭 Automation &amp; Fleet</h2>
+          <span class="text-[11px] text-slate-500 mono">Passive Output</span>
+        </div>
+        <div id="buildings-list" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Right: Research & Milestones -->
+      <div class="p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-200 mono">🔬 2026 Tech Tree</h2>
+          <span id="research-count" class="text-[11px] text-sky-400 mono">0 / 12 Researched</span>
+        </div>
+        <div id="tech-list" class="space-y-2.5 max-h-[440px] overflow-y-auto pr-1"></div>
+
+        <!-- Prestige / End-Game Box -->
+        <div id="prestige-panel" class="mt-4 p-4 rounded-xl bg-gradient-to-r from-sky-500/10 to-pink-500/10 border border-sky-500/30 prestige-glow">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-extrabold text-white uppercase mono">🚌 Distro-Hop / Lake Prestige</span>
+            <span id="prestige-gain" class="text-xs font-bold text-pink-400 mono">+0 Paragon</span>
+          </div>
+          <p class="text-[11px] text-slate-400 mb-3">
+            Wipe your drive, hop to a fresh NixOS/Linux install, and convert accumulated Chaos &amp; LOC into permanent global speed multipliers. (Requires 1,000 Chaos)
+          </p>
+          <button id="prestige-btn" onclick="doPrestige()" disabled class="w-full py-2.5 rounded-lg bg-slate-800 text-slate-500 font-bold text-xs transition mono cursor-not-allowed">
+            Need 1,000 Chaos to Distro-Hop
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+<script>
+// --- GAME STATE ---
+let state = {
+  coffee: 0,
+  proofs: 0,
+  loc: 0,
+  chaos: 0,
+  paragon: 0,
+  clickMult: 1,
+  globalMult: 1,
+  buildings: {
+    dormKettle: 0,
+    ankaTutoring: 0,
+    piFleet: 0,
+    gcpAgent: 0,
+    appRound: 0,
+    factorioBase: 0,
+    ducatoVan: 0,
+    privateLake: 0
+  },
+  researched: []
+};
+
+const buildingDefs = [
+  {
+    id: 'dormKettle',
+    name: 'KYK Dorm Kettle & Raw Milk Jar',
+    desc: 'Cultures süzme yoğurt & brews black coffee automatically.',
+    costRes: 'coffee',
+    baseCost: 15,
+    scale: 1.18,
+    prod: { coffee: 1.2, chaos: 0.2 }
+  },
+  {
+    id: 'ankaTutoring',
+    name: 'Anka Özel Ders Session',
+    desc: 'Derives math & economics from scratch for steady proofs.',
+    costRes: 'proofs',
+    baseCost: 20,
+    scale: 1.20,
+    prod: { proofs: 1.5, coffee: 0.5 }
+  },
+  {
+    id: 'piFleet',
+    name: 'Headless Raspberry Pi (*arr + OpenRoute)',
+    desc: 'Self-hosts routing & media without touching Prowlarr keys.',
+    costRes: 'loc',
+    baseCost: 25,
+    scale: 1.22,
+    prod: { loc: 2.0, chaos: 0.4 }
+  },
+  {
+    id: 'gcpAgent',
+    name: 'GCP e2-micro Slack Socket Agent',
+    desc: 'Automates tasks so you never have to install Telegram or Discord.',
+    costRes: 'loc',
+    baseCost: 90,
+    scale: 1.24,
+    prod: { loc: 5.5, proofs: 1.5 }
+  },
+  {
+    id: 'appRound',
+    name: 'AppRound Minimalist Ecosystem',
+    desc: 'Zero-bloat dark-mode productivity multiplying your focus.',
+    costRes: 'proofs',
+    baseCost: 160,
+    scale: 1.25,
+    prod: { proofs: 7.0, loc: 4.0 }
+  },
+  {
+    id: 'factorioBase',
+    name: 'Fulgora & Vulcanus Space Logistics',
+    desc: 'Interplanetary belts running at 60 UPS while Anna Karenina sits unread.',
+    costRes: 'loc',
+    baseCost: 420,
+    scale: 1.26,
+    prod: { loc: 18.0, chaos: 6.0 }
+  },
+  {
+    id: 'ducatoVan',
+    name: '2027 Fiat Ducato → Neoplan Skyliner',
+    desc: 'Mobile off-grid command center with two decks of pure chaos.',
+    costRes: 'chaos',
+    baseCost: 350,
+    scale: 1.28,
+    prod: { chaos: 15.0, coffee: 12.0, proofs: 10.0 }
+  },
+  {
+    id: 'privateLake',
+    name: 'Rural Forest & Excavated Private Lake',
+    desc: 'Endgame off-grid compound. Zero commute, maximum autonomy.',
+    costRes: 'chaos',
+    baseCost: 1500,
+    scale: 1.32,
+    prod: { coffee: 45.0, proofs: 45.0, loc: 45.0, chaos: 45.0 }
+  }
+];
+
+const techDefs = [
+  {
+    id: 'mpv25',
+    name: 'mpv --speed=2.50',
+    desc: 'Consume lectures & videos at 2.5x speed. 2x click & global production.',
+    cost: { coffee: 30, proofs: 15 },
+    effect: () => { state.clickMult *= 2; state.globalMult *= 1.5; }
+  },
+  {
+    id: 'saltedFanta',
+    name: 'Salted Fanta & Black Coffee R&D',
+    desc: 'Electrolyte shock therapy. +50% Coffee & Chaos generation.',
+    cost: { coffee: 75, chaos: 20 },
+    effect: () => { state.globalMult *= 1.35; }
+  },
+  {
+    id: 'fridgeScraper',
+    name: 'Playwright ₺/L Fridge Arbitrage',
+    desc: 'Crawls Turkish e-commerce for optimal cold-air unit economics. +2x LOC.',
+    cost: { loc: 80, proofs: 40 },
+    effect: () => { state.clickMult *= 1.5; state.globalMult *= 1.3; }
+  },
+  {
+    id: 'baris863',
+    name: '863 Barış Özcan Elon Sentiment Pipeline',
+    desc: 'yt-dlp + Gemini API time-series mastery. +80 Chaos & 1.4x global output.',
+    cost: { loc: 200, coffee: 120 },
+    effect: () => { state.chaos += 80; state.globalMult *= 1.4; }
+  },
+  {
+    id: 'zigSimd',
+    name: 'Zig 0.15.2 SIMD SHA-256 & LZSS',
+    desc: 'Sub-200ms bit-level execution. Doubles manual coding & Pi output.',
+    cost: { loc: 450, proofs: 220 },
+    effect: () => { state.clickMult *= 2; state.globalMult *= 1.45; }
+  },
+  {
+    id: 'colorMatrix',
+    name: '33×33 16-Color Visual Data Matrix',
+    desc: 'High-density RGB/CMYK optical encoding. +1.5x global multiplier.',
+    cost: { loc: 900, proofs: 500 },
+    effect: () => { state.globalMult *= 1.5; }
+  },
+  {
+    id: 'oniMod',
+    name: 'AILink C# Harmony Mod (ONI)',
+    desc: 'Delegates dupe survival to an LLM while you plan bus deck heights.',
+    cost: { loc: 1800, chaos: 400 },
+    effect: () => { state.globalMult *= 1.6; }
+  },
+  {
+    id: 'm1Windows',
+    name: 'Native Windows on Apple Silicon M1',
+    desc: 'Pure hardware heresy just to play Killing Floor. +250 Chaos & 1.75x speed.',
+    cost: { chaos: 750, loc: 2500 },
+    effect: () => { state.chaos += 250; state.globalMult *= 1.75; }
+  },
+  {
+    id: 'ytuSpeedrun',
+    name: 'May 2027 3-Year YTÜ Graduation',
+    desc: 'Zero internships, zero memorization, 100% first-principles victory.',
+    cost: { proofs: 4000, coffee: 3000, loc: 3000 },
+    effect: () => { state.globalMult *= 2.5; }
+  }
+];
+
+const randomLogs = [
+  "Discovered '108MP Redmi' printed on the back of your POCO X5 Pro.",
+  "Banned Anker Soundcore Q20s for Micro-USB crimes and excessive bass.",
+  "Saved boiled potato water in the KYK dorm to make thermodynamically optimal soup.",
+  "Sent an experimental CV with fabricated quant projects just to A/B test callbacks.",
+  "DNF'd Anna Karenina due to filler chapters; spent 6 hours balancing Fulgora scrap.",
+  "Photographed high-voltage power pylons and viaducts around Istanbul.",
+  "Taught mom Linux mouse controls via co-op Don't Starve Together.",
+  "Rationed shampoo drops and boycotted fabric softener.",
+  "Parsed HLTV CS2 IEM Rio .dem replays at 2:45 AM."
+];
+
+// --- SAVE / LOAD ---
+function saveGame() {
+  try {
+    localStorage.setItem('apo_tech_tree_2026', JSON.stringify(state));
+  } catch (e) {}
+}
+
+function loadGame() {
+  try {
+    const raw = localStorage.getItem('apo_tech_tree_2026');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state = { ...state, ...parsed, buildings: { ...state.buildings, ...(parsed.buildings || {}) } };
+    }
+  } catch (e) {}
+}
+
+function resetSave() {
+  localStorage.removeItem('apo_tech_tree_2026');
+  location.reload();
+}
+
+// --- CALCULATIONS ---
+function getTotalMultiplier() {
+  const paragonBonus = 1 + state.paragon * 0.15;
+  return state.globalMult * paragonBonus;
+}
+
+function getBuildingCost(b) {
+  const count = state.buildings[b.id] || 0;
+  return Math.floor(b.baseCost * Math.pow(b.scale, count));
+}
+
+function getRates() {
+  const rates = { coffee: 0, proofs: 0, loc: 0, chaos: 0 };
+  const mult = getTotalMultiplier();
+  buildingDefs.forEach(b => {
+    const count = state.buildings[b.id] || 0;
+    if (count > 0) {
+      for (const [res, val] of Object.entries(b.prod)) {
+        rates[res] += val * count * mult;
+      }
+    }
+  });
+  return rates;
+}
+
+// --- MANUAL CLICKS ---
+function manualBrew() {
+  const gain = 1 * state.clickMult * (1 + state.paragon * 0.15);
+  state.coffee += gain;
+  updateUI();
+}
+
+function manualDerive() {
+  const gain = 1 * state.clickMult * (1 + state.paragon * 0.15);
+  state.proofs += gain;
+  updateUI();
+}
+
+function manualCode() {
+  const gain = 1 * state.clickMult * (1 + state.paragon * 0.15);
+  state.loc += gain;
+  state.chaos += gain * 0.25;
+  updateUI();
+}
+
+// --- PURCHASES ---
+function buyBuilding(id) {
+  const b = buildingDefs.find(x => x.id === id);
+  const cost = getBuildingCost(b);
+  if (state[b.costRes] >= cost) {
+    state[b.costRes] -= cost;
+    state.buildings[b.id] = (state.buildings[b.id] || 0) + 1;
+    logEvent(`Deployed ${b.name} (Lvl ${state.buildings[b.id]}).`);
+    renderLists();
+    updateUI();
+  }
+}
+
+function buyTech(id) {
+  if (state.researched.includes(id)) return;
+  const t = techDefs.find(x => x.id === id);
+  for (const [res, amt] of Object.entries(t.cost)) {
+    if (state[res] < amt) return;
+  }
+  for (const [res, amt] of Object.entries(t.cost)) {
+    state[res] -= amt;
+  }
+  state.researched.push(id);
+  t.effect();
+  logEvent(`RESEARCHED: ${t.name}!`);
+  renderLists();
+  updateUI();
+}
+
+function doPrestige() {
+  const gain = Math.floor(Math.sqrt(state.chaos / 250));
+  if (gain < 1) return;
+  const newParagon = state.paragon + gain;
+  state = {
+    coffee: 0,
+    proofs: 0,
+    loc: 0,
+    chaos: 0,
+    paragon: newParagon,
+    clickMult: 1,
+    globalMult: 1,
+    buildings: {
+      dormKettle: 0, ankaTutoring: 0, piFleet: 0, gcpAgent: 0,
+      appRound: 0, factorioBase: 0, ducatoVan: 0, privateLake: 0
+    },
+    researched: []
+  };
+  logEvent(`Distro-hopped! Gained +${gain} Paragon (${newParagon * 15}% permanent boost).`);
+  renderLists();
+  updateUI();
+  saveGame();
+}
+
+function logEvent(msg) {
+  document.getElementById('event-log').textContent = msg;
+}
+
+// --- RENDERING ---
+function fmt(n) {
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+  return Math.floor(n).toLocaleString();
+}
+
+const resEmoji = { coffee: '☕', proofs: '📐', loc: '⚡', chaos: '🌀' };
+
+function renderLists() {
+  // Buildings
+  const bContainer = document.getElementById('buildings-list');
+  bContainer.innerHTML = buildingDefs.map(b => {
+    const count = state.buildings[b.id] || 0;
+    const cost = getBuildingCost(b);
+    const prodText = Object.entries(b.prod).map(([k, v]) => `+${(v * getTotalMultiplier()).toFixed(1)} ${resEmoji[k]}/s`).join(' ');
+    return `
+      <button id="btn-b-${b.id}" onclick="buyBuilding('${b.id}')" class="btn-press w-full text-left p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 transition flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-xs sm:text-sm text-white truncate">${b.name}</span>
+            <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[11px] font-bold text-sky-400 mono">x${count}</span>
+          </div>
+          <p class="text-[11px] text-slate-400 truncate mt-0.5">${b.desc}</p>
+          <div class="text-[10px] text-emerald-400 mt-1 mono">${prodText}</div>
+        </div>
+        <div class="shrink-0 px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs font-bold mono text-right">
+          <div class="text-[10px] text-slate-500">COST</div>
+          <div id="cost-b-${b.id}" class="text-slate-200">${fmt(cost)} ${resEmoji[b.costRes]}</div>
+        </div>
+      </button>
+    `;
+  }).join('');
+
+  // Tech Tree
+  const tContainer = document.getElementById('tech-list');
+  tContainer.innerHTML = techDefs.map(t => {
+    const done = state.researched.includes(t.id);
+    const costStr = Object.entries(t.cost).map(([k, v]) => `${fmt(v)} ${resEmoji[k]}`).join(' • ');
+    return `
+      <button id="btn-t-${t.id}" onclick="buyTech('${t.id}')" ${done ? 'disabled' : ''} class="w-full text-left p-3 rounded-xl border transition ${done ? 'bg-emerald-950/20 border-emerald-500/30 opacity-75' : 'bg-slate-900/90 hover:bg-slate-800 border-slate-800'}">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold text-xs sm:text-sm ${done ? 'text-emerald-300' : 'text-white'}">${done ? '✅ ' : '🔬 '}${t.name}</span>
+          <span class="text-[11px] font-bold mono ${done ? 'text-emerald-400' : 'text-amber-300'}">${done ? 'UNLOCKED' : costStr}</span>
+        </div>
+        <p class="text-[11px] text-slate-400 mt-1">${t.desc}</p>
+      </button>
+    `;
+  }).join('');
+
+  document.getElementById('research-count').textContent = `${state.researched.length} / ${techDefs.length} Researched`;
+}
+
+function updateUI() {
+  const rates = getRates();
+  const mult = getTotalMultiplier();
+  const clickVal = (1 * state.clickMult * (1 + state.paragon * 0.15)).toFixed(1);
+
+  document.getElementById('res-coffee').textContent = fmt(state.coffee);
+  document.getElementById('res-proofs').textContent = fmt(state.proofs);
+  document.getElementById('res-loc').textContent = fmt(state.loc);
+  document.getElementById('res-chaos').textContent = fmt(state.chaos);
+
+  document.getElementById('rate-coffee').textContent = `+${rates.coffee.toFixed(1)}/s`;
+  document.getElementById('rate-proofs').textContent = `+${rates.proofs.toFixed(1)}/s`;
+  document.getElementById('rate-loc').textContent = `+${rates.loc.toFixed(1)}/s`;
+  document.getElementById('rate-chaos').textContent = `+${rates.chaos.toFixed(1)}/s`;
+
+  document.getElementById('click-coffee-val').textContent = `+${clickVal}`;
+  document.getElementById('click-proof-val').textContent = `+${clickVal}`;
+  document.getElementById('click-loc-val').textContent = `+${clickVal}`;
+
+  document.getElementById('paragon-display').textContent = `${state.paragon} (+${state.paragon * 15}%)`;
+  document.getElementById('speed-badge').textContent = `${mult.toFixed(2)}x Speed`;
+
+  // Highlight affordable buildings
+  buildingDefs.forEach(b => {
+    const btn = document.getElementById(`btn-b-${b.id}`);
+    if (!btn) return;
+    const canAfford = state[b.costRes] >= getBuildingCost(b);
+    btn.classList.toggle('border-sky-500/50', canAfford);
+    btn.classList.toggle('opacity-60', !canAfford);
+  });
+
+  // Highlight affordable tech
+  techDefs.forEach(t => {
+    if (state.researched.includes(t.id)) return;
+    const btn = document.getElementById(`btn-t-${t.id}`);
+    if (!btn) return;
+    const canAfford = Object.entries(t.cost).every(([res, amt]) => state[res] >= amt);
+    btn.classList.toggle('border-amber-400/60', canAfford);
+    btn.classList.toggle('opacity-60', !canAfford);
+  });
+
+  // Prestige check
+  const pGain = Math.floor(Math.sqrt(state.chaos / 250));
+  document.getElementById('prestige-gain').textContent = `+${pGain} Paragon`;
+  const pBtn = document.getElementById('prestige-btn');
+  if (state.chaos >= 1000 && pGain >= 1) {
+    pBtn.disabled = false;
+    pBtn.textContent = `Distro-Hop Now (+${pGain} Paragon)`;
+    pBtn.className = 'w-full py-2.5 rounded-lg bg-gradient-to-r from-sky-400 to-pink-400 text-slate-950 font-extrabold text-xs transition mono cursor-pointer';
+  } else {
+    pBtn.disabled = true;
+    pBtn.textContent = `Need 1,000 Chaos to Distro-Hop`;
+    pBtn.className = 'w-full py-2.5 rounded-lg bg-slate-800 text-slate-500 font-bold text-xs transition mono cursor-not-allowed';
+  }
+}
+
+// --- MAIN LOOP ---
+loadGame();
+renderLists();
+updateUI();
+
+let tickCount = 0;
+setInterval(() => {
+  const rates = getRates();
+  state.coffee += rates.coffee / 10;
+  state.proofs += rates.proofs / 10;
+  state.loc += rates.loc / 10;
+  state.chaos += rates.chaos / 10;
+  updateUI();
+
+  tickCount++;
+  if (tickCount % 50 === 0) {
+    saveGame();
+  }
+  if (tickCount % 140 === 0) {
+    const pick = randomLogs[Math.floor(Math.random() * randomLogs.length)];
+    logEvent(pick);
+  }
+}, 100);
+</script>
+</body>
+</html>
