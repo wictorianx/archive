@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>No Outlines: Cities of Turkey</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #05070a;
+      color: #f8fafc;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Map styling */
+    #map-container {
+      background: radial-gradient(circle at 50% 45%, #0d131f 0%, #05070a 80%);
+      position: relative;
+      touch-action: manipulation;
+    }
+
+    svg#turkey-map {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+
+    /* Completely invisible province hitboxes: no fill, no border, no hover reveal */
+    .province-hitbox {
+      fill: transparent;
+      stroke: none;
+      pointer-events: all;
+      transition: fill 0.35s ease, stroke 0.35s ease;
+    }
+
+    /* Revealed once found (green) or skipped/revealed (amber) */
+    .province-hitbox.found {
+      fill: rgba(16, 185, 129, 0.22);
+      stroke: rgba(52, 211, 153, 0.8);
+      stroke-width: 1px;
+      stroke-linejoin: round;
+    }
+
+    .province-hitbox.revealed {
+      fill: rgba(250, 204, 21, 0.18);
+      stroke: rgba(253, 224, 71, 0.75);
+      stroke-width: 1px;
+      stroke-linejoin: round;
+    }
+
+    /* Filled base silhouette of Turkey (strictly outer borders only, zero internal lines) */
+    .turkey-base-land {
+      fill: #111827;
+      stroke: none;
+      pointer-events: none;
+    }
+
+    /* Outer silhouette border of Turkey */
+    .turkey-outline {
+      fill: none;
+      stroke: #38bdf8;
+      stroke-opacity: 0.55;
+      stroke-width: 1.75px;
+      stroke-linejoin: round;
+      pointer-events: none;
+      filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.2));
+    }
+
+    /* Subtle lakes for visual orientation */
+    .lake-poly {
+      fill: #070b12;
+      stroke: #1e293b;
+      stroke-width: 0.7px;
+      pointer-events: none;
+    }
+
+    .city-label {
+      font-size: 9px;
+      font-weight: 700;
+      fill: #ecfdf5;
+      text-anchor: middle;
+      pointer-events: none;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 3px rgba(0, 0, 0, 1);
+    }
+
+    .city-label.missed {
+      fill: #fde047;
+    }
+
+    /* Custom ripple on click */
+    .click-ripple {
+      fill: none;
+      stroke-width: 2px;
+      pointer-events: none;
+      animation: rippleAnim 0.65s ease-out forwards;
+    }
+
+    @keyframes rippleAnim {
+      0% {
+        r: 2px;
+        opacity: 1;
+      }
+      100% {
+        r: 24px;
+        opacity: 0;
+      }
+    }
+
+    /* Pulsing target beacon */
+    .beacon-ring {
+      fill: none;
+      stroke: #fde047;
+      stroke-width: 2px;
+      pointer-events: none;
+      animation: beaconExpand 1.5s infinite ease-out;
+    }
+
+    @keyframes beaconExpand {
+      0% {
+        r: 4px;
+        opacity: 0.95;
+      }
+      100% {
+        r: 24px;
+        opacity: 0;
+      }
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090d16;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#05070a] text-slate-100">
+
+  <!-- Top Header / HUD Bar -->
+  <header class="w-full border-b border-slate-800/90 bg-[#090d16]/95 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+      
+      <!-- Brand / Title -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-500/40 flex items-center justify-center text-sky-400 shadow-inner">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+            <circle cx="12" cy="10" r="3"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">CITIES OF TURKEY</h1>
+            <span class="hidden md:inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30">No Outlines</span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">81 Cities • Blank silhouette, zero internal borders</p>
+        </div>
+      </div>
+
+      <!-- Center Target Prompt Box -->
+      <div id="prompt-box" class="order-3 sm:order-2 w-full sm:w-auto flex-1 max-w-md mx-auto">
+        <div id="prompt-card" class="flex items-center justify-between gap-3 px-4 py-2 rounded-xl bg-slate-900/95 border border-slate-700/80 shadow-lg transition-all">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 shrink-0">Find:</span>
+            <span id="target-city-name" class="text-base sm:text-xl font-black tracking-tight text-amber-300 truncate">Loading Map...</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span id="attempts-badge" class="text-[11px] font-mono-num font-bold px-2 py-0.5 rounded-md bg-slate-800/90 text-sky-300 border border-slate-700" title="Remaining tries for this city">3 tries</span>
+            <span id="plate-badge" class="hidden text-[11px] font-mono-num font-bold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700" title="License Plate Code">34</span>
+            <button id="skip-btn" onclick="skipProvince()" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer" title="Reveal & Skip City (Space)">
+              Skip
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Score, Timer & Controls -->
+      <div class="order-2 sm:order-3 flex items-center gap-2 sm:gap-3">
+        <!-- Score -->
+        <div class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center gap-2">
+          <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Found</span>
+          <span id="score-display" class="font-mono-num text-sm sm:text-base font-extrabold text-emerald-400">0/81</span>
+        </div>
+
+        <!-- Timer -->
+        <div class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span id="timer-display" class="font-mono-num text-sm sm:text-base font-bold text-slate-200">00:00</span>
+        </div>
+
+        <!-- Restart Button -->
+        <button onclick="resetGame()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition cursor-pointer" title="Restart Quiz (R)">
+          Restart
+        </button>
+      </div>
+    </div>
+
+    <!-- Sub-toolbar: Hit Tolerance, Plate Toggle & Pan/Zoom Controls -->
+    <div class="border-t border-slate-800/60 bg-[#070a11] px-3 sm:px-6 py-1.5">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+        
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <!-- Hitbox Rule Switcher -->
+          <div class="inline-flex rounded-lg bg-slate-900 p-0.5 border border-slate-800">
+            <button id="hit-territory-btn" onclick="setHitRule('territory')" class="px-2.5 py-1 rounded-md font-semibold text-[11px] transition cursor-pointer bg-sky-500/20 text-sky-300 border border-sky-500/40" title="Click anywhere within the city's invisible region">
+              📍 Region Area
+            </button>
+            <button id="hit-strict-btn" onclick="setHitRule('strict')" class="px-2.5 py-1 rounded-md font-semibold text-[11px] transition cursor-pointer text-slate-400 hover:text-slate-200" title="Must click within 35km of the city center">
+              🎯 Pinpoint (35km)
+            </button>
+          </div>
+
+          <!-- Attempt Mode Switcher -->
+          <div class="inline-flex rounded-lg bg-slate-900 p-0.5 border border-slate-800">
+            <button id="tries-3-btn" onclick="setAttemptLimit(3)" class="px-2.5 py-1 rounded-md font-semibold text-[11px] transition cursor-pointer bg-emerald-500/20 text-emerald-300 border border-emerald-500/40" title="3 attempts per city before revealing pin">
+              3 Tries / City
+            </button>
+            <button id="tries-unlimited-btn" onclick="setAttemptLimit(Infinity)" class="px-2.5 py-1 rounded-md font-semibold text-[11px] transition cursor-pointer text-slate-400 hover:text-slate-200" title="Keep guessing until you find the city">
+              Unlimited Tries
+            </button>
+          </div>
+
+          <!-- Optional Plate Code Hint Toggle -->
+          <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-400 hover:text-slate-200 select-none ml-1">
+            <input id="toggle-plates" type="checkbox" onchange="togglePlateHint()" class="rounded bg-slate-800 border-slate-700 text-sky-500 focus:ring-0">
+            <span class="text-[11px] font-medium">Plate #</span>
+          </label>
+        </div>
+
+        <!-- Zoom Reset & Keyboard Shortcuts -->
+        <div class="flex items-center gap-2 sm:gap-3 text-[11px] text-slate-500">
+          <button onclick="resetZoom()" class="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 font-medium transition cursor-pointer" title="Reset Map Zoom">
+            Reset View
+          </button>
+          <span class="hidden lg:inline">•</span>
+          <span class="hidden lg:inline"><kbd class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-400 font-mono">R</kbd> Restart</span>
+          <span class="hidden lg:inline"><kbd class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-400 font-mono">Space</kbd> Skip</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Interactive Map Stage -->
+  <main id="map-container" class="flex-1 w-full relative overflow-hidden flex items-center justify-center min-h-[420px]">
+    
+    <!-- Loading Indicator -->
+    <div id="loading-overlay" class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#05070a]/90 backdrop-blur-sm">
+      <div class="w-10 h-10 border-4 border-sky-500/30 border-t-sky-400 rounded-full animate-spin mb-3"></div>
+      <p class="text-sm font-semibold text-slate-200">Loading Turkey Map...</p>
+      <p class="text-xs text-slate-400 mt-1">Preparing 81 cities on a borderless silhouette</p>
+    </div>
+
+    <!-- Toast Feedback -->
+    <div id="feedback-toast" class="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 z-20 opacity-0 transition-all duration-200 transform -translate-y-2">
+      <div id="feedback-toast-inner" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-2xl border backdrop-blur-md"></div>
+    </div>
+
+    <!-- End-of-Game Summary Card -->
+    <div id="gameover-banner" class="hidden absolute bottom-4 left-1/2 -translate-x-1/2 sm:left-6 sm:translate-x-0 z-30 w-[94%] max-w-md bg-[#0b101b]/95 backdrop-blur-xl border border-slate-700/90 rounded-2xl p-4 sm:p-5 shadow-[0_20px_50px_rgba(0,0,0,0.85)]">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div id="gameover-icon" class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-xl shrink-0">
+            🏆
+          </div>
+          <div>
+            <h2 id="gameover-title" class="text-base sm:text-lg font-black tracking-tight text-emerald-400">ALL 81 CITIES COMPLETED!</h2>
+            <p id="gameover-subtitle" class="text-xs text-slate-300 mt-0.5">Great job navigating Turkey without outlines.</p>
+          </div>
+        </div>
+        <button onclick="dismissBanner()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition cursor-pointer" title="Minimize to inspect map">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <!-- Summary Breakdown -->
+      <div id="gameover-details" class="mt-3.5 p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-slate-400">Cities Found:</span>
+          <span id="detail-found" class="font-mono-num font-bold text-emerald-400">0 / 81</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-400">First-Try Hits:</span>
+          <span id="detail-first-try" class="font-mono-num font-bold text-sky-300">0</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-400">Accuracy:</span>
+          <span id="detail-accuracy" class="font-mono-num font-bold text-amber-300">0%</span>
+        </div>
+      </div>
+
+      <!-- Final Score & Actions -->
+      <div class="mt-4 flex items-center justify-between gap-3">
+        <div>
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Final Score</div>
+          <div class="flex items-baseline gap-2">
+            <span id="final-score-big" class="font-mono-num text-xl font-black text-white">0 / 81</span>
+            <span id="final-time-small" class="font-mono-num text-xs text-slate-400">(00:00)</span>
+          </div>
+        </div>
+
+        <button onclick="resetGame()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-emerald-500/20 transition cursor-pointer">
+          Play Again
+        </button>
+      </div>
+    </div>
+
+    <!-- Re-open banner pill if user minimized it -->
+    <button id="reopen-banner-btn" onclick="showBanner()" class="hidden absolute bottom-4 left-4 z-30 px-3.5 py-2 rounded-xl bg-slate-900/95 hover:bg-slate-800 text-slate-200 border border-slate-700 text-xs font-bold shadow-xl cursor-pointer">
+      📊 Show Summary
+    </button>
+
+    <!-- Legend / Orientation Footer inside Map -->
+    <div class="pointer-events-none absolute bottom-3 right-3 z-10 hidden sm:flex items-center gap-3 px-3 py-1.5 rounded-xl bg-slate-950/75 border border-slate-800/80 backdrop-blur-sm text-[11px] text-slate-400">
+      <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> Found City</span>
+      <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-300 inline-block"></span> Revealed / Skipped</span>
+      <span class="text-slate-500">Scroll / Drag to Zoom & Pan</span>
+    </div>
+
+    <!-- SVG Map Canvas -->
+    <svg id="turkey-map" preserveAspectRatio="xMidYMid meet"></svg>
+  </main>
+
+  <script>
+    /**
+     * Complete reference dataset of all 81 provinces (İller) of Turkey
+     * Includes official Turkish names, license plate codes (01-81),
+     * normalized matching keys, and accurate provincial center coordinates (lon, lat).
+     */
+    const TURKEY_PROVINCES = [
+      { id: 1, name: "Adana", lon: 35.3213, lat: 37.0000 },
+      { id: 2, name: "Adıyaman", lon: 38.2786, lat: 37.7648 },
+      { id: 3, name: "Afyonkarahisar", lon: 30.5387, lat: 38.7507 },
+      { id: 4, name: "Ağrı", lon: 43.0503, lat: 39.7191 },
+      { id: 5, name: "Amasya", lon: 35.8353, lat: 40.6499 },
+      { id: 6, name: "Ankara", lon: 32.8597, lat: 39.9334 },
+      { id: 7, name: "Antalya", lon: 30.7133, lat: 36.8969 },
+      { id: 8, name: "Artvin", lon: 41.8183, lat: 41.1828 },
+      { id: 9, name: "Aydın", lon: 27.8456, lat: 37.8560 },
+      { id: 10, name: "Balıkesir", lon: 27.8826, lat: 39.6484 },
+      { id: 11, name: "Bilecik", lon: 29.9793, lat: 40.0567 },
+      { id: 12, name: "Bingöl", lon: 40.4983, lat: 38.8855 },
+      { id: 13, name: "Bitlis", lon: 42.1095, lat: 38.4006 },
+      { id: 14, name: "Bolu", lon: 31.6061, lat: 40.7392 },
+      { id: 15, name: "Burdur", lon: 30.2908, lat: 37.7203 },
+      { id: 16, name: "Bursa", lon: 29.0610, lat: 40.1885 },
+      { id: 17, name: "Çanakkale", lon: 26.4142, lat: 40.1553 },
+      { id: 18, name: "Çankırı", lon: 33.6134, lat: 40.6013 },
+      { id: 19, name: "Çorum", lon: 34.9556, lat: 40.5506 },
+      { id: 20, name: "Denizli", lon: 29.0875, lat: 37.7765 },
+      { id: 21, name: "Diyarbakır", lon: 40.2306, lat: 37.9144 },
+      { id: 22, name: "Edirne", lon: 26.5557, lat: 41.6818 },
+      { id: 23, name: "Elazığ", lon: 39.2264, lat: 38.6810 },
+      { id: 24, name: "Erzincan", lon: 39.4901, lat: 39.7500 },
+      { id: 25, name: "Erzurum", lon: 41.2769, lat: 39.9000 },
+      { id: 26, name: "Eskişehir", lon: 30.5256, lat: 39.7767 },
+      { id: 27, name: "Gaziantep", lon: 37.3825, lat: 37.0662 },
+      { id: 28, name: "Giresun", lon: 38.3895, lat: 40.9128 },
+      { id: 29, name: "Gümüşhane", lon: 39.4814, lat: 40.4386 },
+      { id: 30, name: "Hakkari", lon: 43.7408, lat: 37.5833 },
+      { id: 31, name: "Hatay", lon: 36.1604, lat: 36.4018 },
+      { id: 32, name: "Isparta", lon: 30.5566, lat: 37.7648 },
+      { id: 33, name: "Mersin", lon: 34.6415, lat: 36.8121 },
+      { id: 34, name: "İstanbul", lon: 28.9784, lat: 41.0082 },
+      { id: 35, name: "İzmir", lon: 27.1428, lat: 38.4237 },
+      { id: 36, name: "Kars", lon: 43.0975, lat: 40.6013 },
+      { id: 37, name: "Kastamonu", lon: 33.7827, lat: 41.3887 },
+      { id: 38, name: "Kayseri", lon: 35.4787, lat: 38.7312 },
+      { id: 39, name: "Kırklareli", lon: 27.2252, lat: 41.7333 },
+      { id: 40, name: "Kırşehir", lon: 34.1709, lat: 39.1425 },
+      { id: 41, name: "Kocaeli", lon: 29.9167, lat: 40.8533 },
+      { id: 42, name: "Konya", lon: 32.4846, lat: 37.8667 },
+      { id: 43, name: "Kütahya", lon: 29.9833, lat: 39.4167 },
+      { id: 44, name: "Malatya", lon: 38.3552, lat: 38.3552 },
+      { id: 45, name: "Manisa", lon: 27.4265, lat: 38.6191 },
+      { id: 46, name: "Kahramanmaraş", lon: 36.9371, lat: 37.5858 },
+      { id: 47, name: "Mardin", lon: 40.7245, lat: 37.3212 },
+      { id: 48, name: "Muğla", lon: 28.3665, lat: 37.2153 },
+      { id: 49, name: "Muş", lon: 41.4910, lat: 38.9462 },
+      { id: 50, name: "Nevşehir", lon: 34.7239, lat: 38.6939 },
+      { id: 51, name: "Niğde", lon: 34.6794, lat: 37.9667 },
+      { id: 52, name: "Ordu", lon: 37.8764, lat: 40.9839 },
+      { id: 53, name: "Rize", lon: 40.5234, lat: 41.0201 },
+      { id: 54, name: "Sakarya", lon: 30.4358, lat: 40.7569 },
+      { id: 55, name: "Samsun", lon: 36.3300, lat: 41.2867 },
+      { id: 56, name: "Siirt", lon: 41.9403, lat: 37.9333 },
+      { id: 57, name: "Sinop", lon: 35.1531, lat: 42.0231 },
+      { id: 58, name: "Sivas", lon: 37.0179, lat: 39.7477 },
+      { id: 59, name: "Tekirdağ", lon: 27.5110, lat: 40.9833 },
+      { id: 60, name: "Tokat", lon: 36.5544, lat: 40.3167 },
+      { id: 61, name: "Trabzon", lon: 39.7168, lat: 41.0027 },
+      { id: 62, name: "Tunceli", lon: 39.5401, lat: 39.1079 },
+      { id: 63, name: "Şanlıurfa", lon: 38.7969, lat: 37.1591 },
+      { id: 64, name: "Uşak", lon: 29.4082, lat: 38.6823 },
+      { id: 65, name: "Van", lon: 43.4089, lat: 38.4891 },
+      { id: 66, name: "Yozgat", lon: 34.8147, lat: 39.8181 },
+      { id: 67, name: "Zonguldak", lon: 31.7987, lat: 41.4564 },
+      { id: 68, name: "Aksaray", lon: 34.0370, lat: 38.3687 },
+      { id: 69, name: "Bayburt", lon: 40.2552, lat: 40.2552 },
+      { id: 70, name: "Karaman", lon: 33.2287, lat: 37.1759 },
+      { id: 71, name: "Kırıkkale", lon: 33.5153, lat: 39.8468 },
+      { id: 72, name: "Batman", lon: 41.1351, lat: 37.8812 },
+      { id: 73, name: "Şırnak", lon: 42.4611, lat: 37.5164 },
+      { id: 74, name: "Bartın", lon: 32.3375, lat: 41.6344 },
+      { id: 75, name: "Ardahan", lon: 42.7022, lat: 41.1105 },
+      { id: 76, name: "Iğdır", lon: 44.0048, lat: 39.8880 },
+      { id: 77, name: "Yalova", lon: 29.2769, lat: 40.6500 },
+      { id: 78, name: "Karabük", lon: 32.6204, lat: 41.2061 },
+      { id: 79, name: "Kilis", lon: 37.1212, lat: 36.7184 },
+      { id: 80, name: "Osmaniye", lon: 36.2478, lat: 37.0742 },
+      { id: 81, name: "Düzce", lon: 31.1565, lat: 40.8438 }
+    ];
+
+    // Simplified geographical polygons for major Turkish lakes (Van Gölü & Tuz Gölü) for orientation
+    const TURKEY_LAKES_GEOJSON = {
+      type: "FeatureCollection",
+      features: [
+        {
+          type: "Feature",
+          properties: { name: "Van Gölü" },
+          geometry: {
+            type: "Polygon",
+            coordinates: [[
+              [42.48, 38.48], [42.65, 38.65], [42.95, 38.82], [43.28, 38.92],
+              [43.42, 38.83], [43.25, 38.68], [43.30, 38.52], [43.12, 38.35],
+              [42.78, 38.32], [42.52, 38.38], [42.48, 38.48]
+            ]]
+          }
+        },
+        {
+          type: "Feature",
+          properties: { name: "Tuz Gölü" },
+          geometry: {
+            type: "Polygon",
+            coordinates: [[
+              [33.15, 38.98], [33.32, 39.12], [33.52, 39.02], [33.65, 38.75],
+              [33.58, 38.48], [33.35, 38.45], [33.22, 38.72], [33.15, 38.98]
+            ]]
+          }
+        },
+        {
+          type: "Feature",
+          properties: { name: "Beyşehir Gölü" },
+          geometry: {
+            type: "Polygon",
+            coordinates: [[
+              [31.38, 37.85], [31.55, 37.92], [31.68, 37.75], [31.62, 37.58],
+              [31.42, 37.62], [31.38, 37.85]
+            ]]
+          }
+        },
+        {
+          type: "Feature",
+          properties: { name: "Eğirdir Gölü" },
+          geometry: {
+            type: "Polygon",
+            coordinates: [[
+              [30.82, 38.22], [30.94, 38.22], [30.92, 37.88], [30.80, 37.90],
+              [30.82, 38.22]
+            ]]
+          }
+        }
+      ]
+    };
+
+    // High-resolution outer silhouette of Turkey (Anatolia + Thrace) for offline fallback Voronoi clipping
+    const TURKEY_OUTER_FALLBACK = {
+      type: "FeatureCollection",
+      features: [
+        // Anatolia
+        {
+          type: "Feature",
+          properties: { region: "Anatolia" },
+          geometry: {
+            type: "Polygon",
+            coordinates: [[
+              [26.15, 40.05], [26.65, 40.38], [27.30, 40.35], [27.95, 40.42],
+              [28.85, 40.45], [29.25, 40.68], [29.95, 40.78], [29.10, 41.18],
+              [30.20, 41.20], [31.35, 41.15], [32.35, 41.72], [33.55, 42.02],
+              [34.95, 42.10], [35.30, 41.72], [36.25, 41.40], [37.15, 41.22],
+              [38.05, 41.05], [39.65, 41.05], [40.85, 41.12], [41.55, 41.52],
+              [42.65, 41.55], [43.55, 41.10], [43.75, 40.20], [44.75, 39.72],
+              [44.35, 39.15], [44.25, 38.15], [44.75, 37.35], [43.85, 37.10],
+              [42.45, 37.15], [41.15, 37.05], [39.55, 36.75], [38.05, 36.68],
+              [36.65, 36.62], [36.20, 35.85], [35.85, 36.15], [35.95, 36.85],
+              [35.25, 36.65], [34.45, 36.68], [33.65, 36.15], [32.35, 36.12],
+              [31.45, 36.72], [30.65, 36.82], [30.35, 36.25], [29.35, 36.22],
+              [28.15, 36.70], [27.35, 37.02], [27.15, 37.75], [26.35, 38.28],
+              [26.85, 38.85], [26.15, 39.48], [26.15, 40.05]
+            ]]
+          }
+        },
+        // Eastern Thrace (European Turkey)
+        {
+          type: "Feature",
+          properties: { region: "Thrace" },
+          geometry: {
+            type: "Polygon",
+            coordinates: [[
+              [26.05, 40.65], [26.35, 41.45], [26.62, 41.75], [27.25, 41.98],
+              [28.02, 41.95], [28.65, 41.48], [29.05, 41.22], [28.95, 40.98],
+              [28.05, 41.02], [27.45, 40.92], [26.85, 40.55], [26.25, 40.15],
+              [26.05, 40.65]
+            ]]
+          }
+        }
+      ]
+    };
+
+    // Game State
+    const state = {
+      hitRule: 'territory',   // 'territory' | 'strict'
+      maxAttempts: 3,         // 3 or Infinity
+      attemptsUsed: 0,
+      showPlates: false,
+      isRunning: false,
+      isGameOver: false,
+      queue: [],
+      currentTarget: null,
+      foundIds: new Set(),
+      revealedIds: new Set(), // Cities revealed after 3 missed attempts or skip
+      firstTryCount: 0,
+      totalClicks: 0,
+      score: 0,
+      secondsElapsed: 0,
+      timerInterval: null,
+      features: [],           // Invisible hit polygons for all 81 provinces
+      isRealGeoJSON: false,
+      projection: null,
+      pathGenerator: null,
+      svg: null,
+      zoomBehavior: null,
+      mapGroup: null
+    };
+
+    // Normalize Turkish strings for matching GeoJSON names with canonical list
+    function normalizeTr(str) {
+      if (!str) return "";
+      return str
+        .replace(/İ/g, "i")
+        .replace(/I/g, "i")
+        .replace(/ı/g, "i")
+        .replace(/Ğ/g, "g")
+        .replace(/ğ/g, "g")
+        .replace(/Ü/g, "u")
+        .replace(/ü/g, "u")
+        .replace(/Ş/g, "s")
+        .replace(/ş/g, "s")
+        .replace(/Ö/g, "o")
+        .replace(/ö/g, "o")
+        .replace(/Ç/g, "c")
+        .replace(/ç/g, "c")
+        .toLowerCase()
+        .replace(/[^a-z]/g, "");
+    }
+
+    // Alias mapping for international GeoJSON datasets (e.g. Afyon, İçel, K. Maraş)
+    const NAME_ALIASES = {
+      "afyon": "afyonkarahisar",
+      "icel": "mersin",
+      "kmaras": "kahramanmaras",
+      "kmaras": "kahramanmaras",
+      "sliurfa": "sanliurfa",
+      "urfa": "sanliurfa",
+      "antep": "gaziantep",
+      "maras": "kahramanmaras",
+      "elazig": "elazig",
+      "hakkari": "hakkari",
+      "eskisehir": "eskisehir",
+      "kirikkale": "kirikkale",
+      "kirklareli": "kirklareli",
+      "kirsehir": "kirsehir",
+      "gumushane": "gumushane",
+      "mugla": "mugla",
+      "mus": "mus",
+      "nevsehir": "nevsehir",
+      "nigde": "nigde",
+      "sirnak": "sirnak",
+      "tekirdag": "tekirdag",
+      "usak": "usak",
+      "duzce": "duzce",
+      "bartin": "bartin",
+      "bingol": "bingol",
+      "canakkale": "canakkale",
+      "cankiri": "cankiri",
+      "corum": "corum",
+      "diyarbakir": "diyarbakir",
+      "igdir": "igdir",
+      "istanbul": "istanbul",
+      "izmir": "izmir",
+      "karabuk": "karabuk",
+      "kutahya": "kutahya",
+      "agri": "agri",
+      "adiyaman": "adiyaman",
+      "aydin": "aydin",
+      "balikesir": "balikesir"
+    };
+
+    // Haversine distance in kilometers between two [lon, lat] points
+    function haversineKm(coord1, coord2) {
+      const toRad = deg => (deg * Math.PI) / 180;
+      const [lon1, lat1] = coord1;
+      const [lon2, lat2] = coord2;
+      const R = 6371;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    // Attempt to fetch authentic Turkey 81-province GeoJSON boundaries from reliable public CDNs
+    async function loadTurkeyGeoData() {
+      const urls = [
+        "https://raw.githubusercontent.com/cihadturhan/tr-geojson/master/geo/tr-cities-utf8.json",
+        "https://raw.githubusercontent.com/alpers/Turkey-Maps-GeoJSON/master/tr-cities-utf8.json",
+        "https://raw.githubusercontent.com/izzetkalic/geojsons-of-turkey/master/geojsons/turkey-admin-level-4.geojson"
+      ];
+
+      for (const url of urls) {
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 5500);
+          const response = await fetch(url, { signal: controller.signal });
+          clearTimeout(timeoutId);
+          if (!response.ok) continue;
+
+          const geo = await response.json();
+          if (geo && Array.isArray(geo.features) && geo.features.length >= 80) {
+            const mapped = mapGeoJSONToProvinces(geo.features);
+            if (mapped.length === 81) {
+              state.features = mapped;
+              state.isRealGeoJSON = true;
+              return;
+            }
+          }
+        } catch (err) {
+          // Try next mirror or fallback cleanly
+        }
+      }
+
+      // Fallback: Build Voronoi polygons clipped inside Turkey's outer silhouette
+      state.features = buildVoronoiFallbackFeatures();
+      state.isRealGeoJSON = false;
+    }
+
+    // Match fetched GeoJSON features to our canonical 81 Turkish provinces
+    function mapGeoJSONToProvinces(rawFeatures) {
+      const canonicalByNorm = new Map();
+      TURKEY_PROVINCES.forEach(p => {
+        canonicalByNorm.set(normalizeTr(p.name), p);
+      });
+
+      const matched = [];
+      const usedIds = new Set();
+
+      rawFeatures.forEach(feat => {
+        const props = feat.properties || {};
+        const rawName = props.name || props.NAME_1 || props.il_adi || props.province || props.title || "";
+        let norm = normalizeTr(rawName);
+        if (NAME_ALIASES[norm]) norm = NAME_ALIASES[norm];
+
+        let prov = canonicalByNorm.get(norm);
+
+        // Fallback spatial match by polygon centroid if name spelling differs
+        if (!prov) {
+          const centroid = d3.geoCentroid(feat);
+          let bestDist = Infinity;
+          TURKEY_PROVINCES.forEach(candidate => {
+            if (!usedIds.has(candidate.id)) {
+              const d = haversineKm(centroid, [candidate.lon, candidate.lat]);
+              if (d < bestDist) {
+                bestDist = d;
+                prov = candidate;
+              }
+            }
+          });
+        }
+
+        if (prov && !usedIds.has(prov.id)) {
+          usedIds.add(prov.id);
+          matched.push({
+            type: "Feature",
+            id: prov.id,
+            properties: { ...prov },
+            geometry: feat.geometry
+          });
+        }
+      });
+
+      return matched;
+    }
+
+    // Fallback generator: Voronoi cells clipped strictly inside Turkey's outer silhouette
+    function buildVoronoiFallbackFeatures() {
+      const points = TURKEY_PROVINCES.map(p => [p.lon, p.lat]);
+      const delaunay = d3.Delaunay.from(points);
+      const voronoi = delaunay.voronoi([25.5, 35.5, 45.2, 42.5]);
+
+      return TURKEY_PROVINCES.map((prov, idx) => {
+        const cellPoly = voronoi.cellPolygon(idx);
+        return {
+          type: "Feature",
+          id: prov.id,
+          properties: { ...prov },
+          geometry: {
+            type: "Polygon",
+            coordinates: [cellPoly || [[prov.lon, prov.lat]]]
+          }
+        };
+      });
+    }
+
+    // Initialize SVG Map and Render (Strictly No Internal Outlines)
+    function renderMap() {
+      const container = document.getElementById("map-container");
+      const width = container.clientWidth || 1000;
+      const height = container.clientHeight || 540;
+
+      const svg = d3.select("#turkey-map")
+        .attr("viewBox", `0 0 ${width} ${height}`);
+
+      svg.selectAll("*").remove();
+
+      const defs = svg.append("defs");
+
+      const featureCollection = {
+        type: "FeatureCollection",
+        features: state.features
+      };
+
+      const fitTarget = state.isRealGeoJSON ? featureCollection : TURKEY_OUTER_FALLBACK;
+      const projection = d3.geoMercator()
+        .fitExtent([[24, 20], [width - 24, height - 24]], fitTarget);
+
+      const pathGenerator = d3.geoPath().projection(projection);
+
+      state.svg = svg;
+      state.projection = projection;
+      state.pathGenerator = pathGenerator;
+
+      // Clip path for fallback Voronoi hitboxes so invisible hit regions stay inside Turkey's coastline
+      if (!state.isRealGeoJSON) {
+        const clip = defs.append("clipPath").attr("id", "turkey-coast-clip");
+        clip.selectAll("path")
+          .data(TURKEY_OUTER_FALLBACK.features)
+          .enter()
+          .append("path")
+          .attr("d", pathGenerator);
+      }
+
+      // Master group controlled by pan & zoom
+      const mapGroup = svg.append("g").attr("id", "map-layer");
+      state.mapGroup = mapGroup;
+
+      // Interactive Zoom & Pan
+      const zoom = d3.zoom()
+        .scaleExtent([1, 7])
+        .on("zoom", (event) => {
+          mapGroup.attr("transform", event.transform);
+        });
+
+      state.zoomBehavior = zoom;
+      svg.call(zoom).on("dblclick.zoom", null);
+
+      // 1. Solid Unified Base Silhouette of Turkey (NO internal borders)
+      const baseLandLayer = mapGroup.append("g").attr("id", "base-land-layer");
+      if (state.isRealGeoJSON) {
+        // Render all polygons with identical fill & zero stroke so internal seams never appear
+        baseLandLayer.selectAll("path.turkey-base-land")
+          .data(state.features)
+          .enter()
+          .append("path")
+          .attr("class", "turkey-base-land")
+          .attr("d", pathGenerator)
+          .attr("shape-rendering", "crispEdges");
+      } else {
+        baseLandLayer.selectAll("path.turkey-base-land")
+          .data(TURKEY_OUTER_FALLBACK.features)
+          .enter()
+          .append("path")
+          .attr("class", "turkey-base-land")
+          .attr("d", pathGenerator);
+      }
+
+      // 2. Subtle Lakes Layer (Van Gölü, Tuz Gölü, Beyşehir, Eğirdir) for orientation
+      const lakesLayer = mapGroup.append("g").attr("id", "lakes-layer");
+      lakesLayer.selectAll("path.lake-poly")
+        .data(TURKEY_LAKES_GEOJSON.features)
+        .enter()
+        .append("path")
+        .attr("class", "lake-poly")
+        .attr("d", pathGenerator);
+
+      // 3. Outer Coastline / Border Stroke of Turkey (Masked strictly to the exterior of the landmass)
+      const outlineLayer = mapGroup.append("g").attr("id", "outline-layer");
+      if (!state.isRealGeoJSON) {
+        outlineLayer.selectAll("path.turkey-outline")
+          .data(TURKEY_OUTER_FALLBACK.features)
+          .enter()
+          .append("path")
+          .attr("class", "turkey-outline")
+          .attr("d", pathGenerator);
+      } else {
+        // Mask out the interior of Turkey so strokes on the 81 polygons ONLY show on the outer coastline
+        const exteriorMask = defs.append("mask").attr("id", "turkey-exterior-mask");
+        exteriorMask.append("rect")
+          .attr("x", -width * 2)
+          .attr("y", -height * 2)
+          .attr("width", width * 5)
+          .attr("height", height * 5)
+          .attr("fill", "white");
+
+        exteriorMask.selectAll("path")
+          .data(state.features)
+          .enter()
+          .append("path")
+          .attr("d", pathGenerator)
+          .attr("fill", "black")
+          .attr("stroke", "none")
+          .attr("shape-rendering", "crispEdges");
+
+        const coastGlow = mapGroup.insert("g", "#base-land-layer")
+          .attr("id", "coast-glow-layer")
+          .attr("mask", "url(#turkey-exterior-mask)");
+
+        coastGlow.selectAll("path")
+          .data(state.features)
+          .enter()
+          .append("path")
+          .attr("d", pathGenerator)
+          .attr("fill", "none")
+          .attr("stroke", "#38bdf8")
+          .attr("stroke-opacity", 0.65)
+          .attr("stroke-width", 3.2)
+          .attr("stroke-linejoin", "round");
+      }
+
+      // 4. Completely Transparent Invisible Hitboxes (Never styled or colored)
+      const hitboxesLayer = mapGroup.append("g")
+        .attr("id", "hitboxes-layer")
+        .attr("clip-path", state.isRealGeoJSON ? null : "url(#turkey-coast-clip)");
+
+      hitboxesLayer.selectAll("path.province-hitbox")
+        .data(state.features)
+        .enter()
+        .append("path")
+        .attr("id", d => `prov-poly-${d.id}`)
+        .attr("class", "province-hitbox")
+        .attr("d", pathGenerator)
+        .on("click", function(event, d) {
+          if (event.defaultPrevented) return; // Ignore drag-pan end
+          event.stopPropagation();
+          handleProvinceClick(event, d);
+        });
+
+      // 5. City Center Pins, Labels & Effects Layer
+      mapGroup.append("g").attr("id", "pins-layer");
+      mapGroup.append("g").attr("id", "labels-layer");
+      mapGroup.append("g").attr("id", "effects-layer");
+
+      // Re-draw markers and revealed province outlines if window resized mid-game
+      restoreMapMarkers();
+    }
+
+    function resetZoom() {
+      if (state.svg && state.zoomBehavior) {
+        state.svg.transition().duration(350).call(state.zoomBehavior.transform, d3.zoomIdentity);
+      }
+    }
+
+    // Re-render city pins, labels, and revealed province outlines after responsive resize
+    function restoreMapMarkers() {
+      state.foundIds.forEach(id => {
+        const prov = TURKEY_PROVINCES.find(p => p.id === id);
+        if (prov) renderCityMarker(prov, 'found');
+      });
+
+      state.revealedIds.forEach(id => {
+        const prov = TURKEY_PROVINCES.find(p => p.id === id);
+        if (prov) renderCityMarker(prov, 'revealed');
+      });
+    }
+
+    // Reveal the province outline & place a clean circular pin and city label
+    function renderCityMarker(prov, status = 'found') {
+      const pinsLayer = d3.select("#pins-layer");
+      const labelsLayer = d3.select("#labels-layer");
+      if (pinsLayer.empty() || labelsLayer.empty() || !state.projection) return;
+
+      const isFound = status === 'found';
+
+      // Reveal the province's border and subtle tint once known
+      const polyEl = d3.select(`#prov-poly-${prov.id}`);
+      if (!polyEl.empty()) {
+        polyEl
+          .classed("found", isFound)
+          .classed("revealed", !isFound)
+          .raise();
+      }
+
+      pinsLayer.select(`#pin-${prov.id}`).remove();
+      labelsLayer.select(`#label-${prov.id}`).remove();
+
+      const [x, y] = state.projection([prov.lon, prov.lat]);
+
+      const pinGroup = pinsLayer.append("g")
+        .attr("id", `pin-${prov.id}`)
+        .attr("pointer-events", "none");
+
+      // Outer subtle halo dot
+      pinGroup.append("circle")
+        .attr("cx", x)
+        .attr("cy", y)
+        .attr("r", isFound ? 6 : 6.5)
+        .attr("fill", isFound ? "rgba(16, 185, 129, 0.25)" : "rgba(250, 204, 21, 0.28)");
+
+      // Core city center marker dot
+      pinGroup.append("circle")
+        .attr("cx", x)
+        .attr("cy", y)
+        .attr("r", isFound ? 3.2 : 3.5)
+        .attr("fill", isFound ? "#10b981" : "#facc15")
+        .attr("stroke", "#05070a")
+        .attr("stroke-width", 1.1);
+
+      // City Name Label offset neatly above marker
+      labelsLayer.append("text")
+        .attr("id", `label-${prov.id}`)
+        .attr("class", isFound ? "city-label" : "city-label missed")
+        .attr("x", x)
+        .attr("y", y - 7)
+        .text(prov.name);
+    }
+
+    // Spawn click feedback ripple
+    function spawnRipple(x, y, color) {
+      const effects = d3.select("#effects-layer");
+      if (effects.empty()) return;
+
+      const circle = effects.append("circle")
+        .attr("class", "click-ripple")
+        .attr("cx", x)
+        .attr("cy", y)
+        .attr("stroke", color);
+
+      setTimeout(() => circle.remove(), 700);
+    }
+
+    // Spawn temporary beacon pulse at target city center when revealed
+    function spawnTargetBeacon(prov) {
+      const effects = d3.select("#effects-layer");
+      if (effects.empty() || !state.projection) return;
+      const [tx, ty] = state.projection([prov.lon, prov.lat]);
+
+      const ring = effects.append("circle")
+        .attr("class", "beacon-ring")
+        .attr("cx", tx)
+        .attr("cy", ty);
+
+      setTimeout(() => ring.remove(), 3200);
+    }
+
+    // Handle player clicking on the map
+    function handleProvinceClick(event, clickedFeature) {
+      if (state.isGameOver || !state.currentTarget) return;
+
+      if (!state.isRunning) {
+        startTimer();
+      }
+
+      // Get coordinates inside mapGroup (accounting for pan/zoom)
+      const [mapX, mapY] = d3.pointer(event, state.mapGroup.node());
+      const clickedGeo = state.projection.invert([mapX, mapY]);
+      const clickedProv = clickedFeature.properties;
+      const targetProv = state.currentTarget;
+
+      state.totalClicks++;
+
+      // Distance in km from user's click to target city center
+      const distToTargetKm = Math.round(haversineKm(clickedGeo, [targetProv.lon, targetProv.lat]));
+
+      // Determine hit based on chosen precision mode
+      let isHit = false;
+      if (state.hitRule === 'territory') {
+        isHit = (clickedProv.id === targetProv.id);
+      } else {
+        isHit = distToTargetKm <= 35 || (clickedProv.id === targetProv.id && distToTargetKm <= 45);
+      }
+
+      if (isHit) {
+        // CORRECT GUESS!
+        spawnRipple(mapX, mapY, "#10b981");
+        state.foundIds.add(targetProv.id);
+        state.score = state.foundIds.size;
+        if (state.attemptsUsed === 0) {
+          state.firstTryCount++;
+        }
+
+        renderCityMarker(targetProv, 'found');
+        updateHUD();
+        showToast(`✓ ${targetProv.name}!`, "bg-emerald-500/20 text-emerald-300 border-emerald-500/40");
+        nextProvince();
+      } else {
+        // WRONG GUESS — Never ends the game! Give helpful feedback & continue
+        spawnRipple(mapX, mapY, "#f59e0b");
+        state.attemptsUsed++;
+        updateAttemptsBadge();
+
+        if (state.attemptsUsed >= state.maxAttempts) {
+          // Out of attempts for this city: reveal its pin and move smoothly to the next city
+          state.revealedIds.add(targetProv.id);
+          renderCityMarker(targetProv, 'revealed');
+          spawnTargetBeacon(targetProv);
+          showToast(
+            `Clicked ${clickedProv.name} (${distToTargetKm} km away) • ${targetProv.name} revealed`,
+            "bg-amber-500/20 text-amber-200 border-amber-500/40"
+          );
+          nextProvince();
+        } else {
+          const remaining = state.maxAttempts - state.attemptsUsed;
+          const triesText = state.maxAttempts === Infinity ? "" : ` • ${remaining} ${remaining === 1 ? 'try' : 'tries'} left`;
+          showToast(
+            `✗ That's ${clickedProv.name} (${distToTargetKm} km from ${targetProv.name})${triesText}`,
+            "bg-amber-500/20 text-amber-200 border-amber-500/40"
+          );
+        }
+      }
+    }
+
+    // Trigger End-of-Game Summary when all 81 cities have been played
+    function triggerQuizComplete() {
+      state.isGameOver = true;
+      stopTimer();
+
+      const totalCompleted = state.foundIds.size + state.revealedIds.size;
+      const accuracy = state.totalClicks > 0
+        ? Math.round((state.foundIds.size / state.totalClicks) * 100)
+        : 0;
+
+      document.getElementById("target-city-name").textContent = "QUIZ COMPLETE!";
+      document.getElementById("target-city-name").className = "text-base sm:text-xl font-black tracking-tight text-emerald-400 truncate";
+      document.getElementById("attempts-badge").classList.add("hidden");
+
+      document.getElementById("gameover-title").textContent =
+        state.foundIds.size === 81 ? "81 / 81 PERFECT SCORE!" : "ALL 81 CITIES COMPLETED!";
+      document.getElementById("gameover-subtitle").textContent =
+        `Completed all ${totalCompleted} cities with zero internal borders.`;
+
+      document.getElementById("detail-found").textContent = `${state.foundIds.size} / 81`;
+      document.getElementById("detail-first-try").textContent = `${state.firstTryCount} / 81`;
+      document.getElementById("detail-accuracy").textContent = `${accuracy}%`;
+
+      document.getElementById("final-score-big").textContent = `${state.foundIds.size} / 81`;
+      document.getElementById("final-time-small").textContent = `(${formatTime(state.secondsElapsed)})`;
+
+      showBanner();
+    }
+
+    // Pick next random city from queue
+    function nextProvince() {
+      if (state.queue.length === 0) {
+        triggerQuizComplete();
+        return;
+      }
+      state.attemptsUsed = 0;
+      state.currentTarget = state.queue.pop();
+      updatePromptUI();
+    }
+
+    // Reveal current city pin and skip to next
+    function skipProvince() {
+      if (state.isGameOver || !state.currentTarget) return;
+      if (!state.isRunning) startTimer();
+
+      const skipped = state.currentTarget;
+      state.revealedIds.add(skipped.id);
+      renderCityMarker(skipped, 'revealed');
+      spawnTargetBeacon(skipped);
+      showToast(`Skipped • ${skipped.name} marked on map`, "bg-slate-800/90 text-amber-200 border-slate-600");
+      nextProvince();
+    }
+
+    // Shuffle helper (Fisher-Yates)
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // Timer management
+    function startTimer() {
+      if (state.timerInterval) clearInterval(state.timerInterval);
+      state.isRunning = true;
+      state.timerInterval = setInterval(() => {
+        state.secondsElapsed++;
+        document.getElementById("timer-display").textContent = formatTime(state.secondsElapsed);
+      }, 1000);
+    }
+
+    function stopTimer() {
+      state.isRunning = false;
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    function formatTime(totalSeconds) {
+      const mins = Math.floor(totalSeconds / 60);
+      const secs = totalSeconds % 60;
+      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function updateHUD() {
+      document.getElementById("score-display").textContent = `${state.score}/81`;
+    }
+
+    function updateAttemptsBadge() {
+      const badge = document.getElementById("attempts-badge");
+      if (state.maxAttempts === Infinity) {
+        badge.textContent = "∞ tries";
+        badge.className = "text-[11px] font-mono-num font-bold px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-300 border border-slate-700";
+      } else {
+        const left = Math.max(0, state.maxAttempts - state.attemptsUsed);
+        badge.textContent = `${left} ${left === 1 ? 'try' : 'tries'}`;
+        badge.className = left === 1
+          ? "text-[11px] font-mono-num font-bold px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40"
+          : "text-[11px] font-mono-num font-bold px-2 py-0.5 rounded-md bg-slate-800/90 text-sky-300 border border-slate-700";
+      }
+      badge.classList.remove("hidden");
+    }
+
+    function updatePromptUI() {
+      if (!state.currentTarget) return;
+      const nameEl = document.getElementById("target-city-name");
+      nameEl.textContent = state.currentTarget.name;
+      nameEl.className = "text-base sm:text-xl font-black tracking-tight text-amber-300 truncate";
+
+      updateAttemptsBadge();
+
+      const plateEl = document.getElementById("plate-badge");
+      plateEl.textContent = String(state.currentTarget.id).padStart(2, "0");
+      if (state.showPlates) {
+        plateEl.classList.remove("hidden");
+      } else {
+        plateEl.classList.add("hidden");
+      }
+    }
+
+    let toastTimeout = null;
+    function showToast(msg, classes) {
+      const toast = document.getElementById("feedback-toast");
+      const inner = document.getElementById("feedback-toast-inner");
+      inner.textContent = msg;
+      inner.className = `px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-2xl border backdrop-blur-md ${classes}`;
+
+      toast.classList.remove("opacity-0", "-translate-y-2");
+      toast.classList.add("opacity-100", "translate-y-0");
+
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove("opacity-100", "translate-y-0");
+        toast.classList.add("opacity-0", "-translate-y-2");
+      }, 2200);
+    }
+
+    function showBanner() {
+      document.getElementById("gameover-banner").classList.remove("hidden");
+      document.getElementById("reopen-banner-btn").classList.add("hidden");
+    }
+
+    function dismissBanner() {
+      document.getElementById("gameover-banner").classList.add("hidden");
+      document.getElementById("reopen-banner-btn").classList.remove("hidden");
+    }
+
+    // Hit Precision & Attempt Limit Toggles
+    function setHitRule(rule) {
+      state.hitRule = rule;
+      const terrBtn = document.getElementById("hit-territory-btn");
+      const strictBtn = document.getElementById("hit-strict-btn");
+
+      if (rule === 'territory') {
+        terrBtn.className = "px-2.5 py-1 rounded-md font-semibold text-[11px] transition cursor-pointer bg-sky-500/20 text-sky-300 border border-sky-500/40";
+        strictBtn.className = "px-2.5 py-1 rounded-md font-semibold text-[11px] transition cursor-pointer text-slate-400 hover:text-slate-200";
+      } else {
+        strictBtn.className = "px-2.5 py-1 rounded-md font-semibold text-[11px] transition cursor-pointer bg-purple-500/20 text-purple-300 border border-purple-500/40";
+        terrBtn.className = "px-2.5 py-1 rounded-md font-semibold text-[11px] transition cursor-pointer text-slate-400 hover:text-slate-200";
+      }
+      resetGame();
+    }
+
+    function setAttemptLimit(limit) {
+      state.maxAttempts = limit;
+      const btn3 = document.getElementById("tries-3-btn");
+      const btnInf = document.getElementById("tries-unlimited-btn");
+
+      if (limit === 3) {
+        btn3.className = "px-2.5 py-1 rounded-md font-semibold text-[11px] transition cursor-pointer bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+        btnInf.className = "px-2.5 py-1 rounded-md font-semibold text-[11px] transition cursor-pointer text-slate-400 hover:text-slate-200";
+      } else {
+        btnInf.className = "px-2.5 py-1 rounded-md font-semibold text-[11px] transition cursor-pointer bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+        btn3.className = "px-2.5 py-1 rounded-md font-semibold text-[11px] transition cursor-pointer text-slate-400 hover:text-slate-200";
+      }
+      resetGame();
+    }
+
+    function togglePlateHint() {
+      state.showPlates = document.getElementById("toggle-plates").checked;
+      updatePromptUI();
+    }
+
+    // Reset full quiz state
+    function resetGame() {
+      stopTimer();
+      state.isRunning = false;
+      state.isGameOver = false;
+      state.foundIds.clear();
+      state.revealedIds.clear();
+      state.attemptsUsed = 0;
+      state.firstTryCount = 0;
+      state.totalClicks = 0;
+      state.score = 0;
+      state.secondsElapsed = 0;
+      state.queue = shuffleArray(TURKEY_PROVINCES);
+
+      document.getElementById("timer-display").textContent = "00:00";
+      updateHUD();
+
+      // Hide banners
+      document.getElementById("gameover-banner").classList.add("hidden");
+      document.getElementById("reopen-banner-btn").classList.add("hidden");
+
+      // Reset all province polygons back to completely invisible
+      d3.selectAll("path.province-hitbox")
+        .classed("found", false)
+        .classed("revealed", false);
+
+      // Clear all city pins, labels & ripple effects
+      d3.select("#pins-layer").selectAll("*").remove();
+      d3.select("#labels-layer").selectAll("*").remove();
+      d3.select("#effects-layer").selectAll("*").remove();
+
+      nextProvince();
+    }
+
+    // Keyboard shortcuts: R to Restart, Space to Skip
+    window.addEventListener("keydown", (e) => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+      if (e.key === "r" || e.key === "R") {
+        e.preventDefault();
+        resetGame();
+      } else if (e.code === "Space") {
+        if (!state.isGameOver) {
+          e.preventDefault();
+          skipProvince();
+        }
+      }
+    });
+
+    // Responsive window resize handler
+    let resizeDebounce = null;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeDebounce);
+      resizeDebounce = setTimeout(() => {
+        if (state.features.length > 0) {
+          renderMap();
+        }
+      }, 150);
+    });
+
+    // Boot application on window load
+    window.onload = async function() {
+      await loadTurkeyGeoData();
+      document.getElementById("loading-overlay").classList.add("hidden");
+      renderMap();
+      resetGame();
+    };
+  </script>
+</body>
+</html>
