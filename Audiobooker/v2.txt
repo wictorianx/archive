@@ -1,0 +1,23 @@
+import os
+from tkinter import *
+from tkinter import filedialog
+import easygui
+"""disk = "h"
+disks = []
+while(disk!= "a"):
+	disk = input("enter your disks one by one by pressing enter in between, press a when you are done.")
+	disks.append(disk)
+"""
+root.title('Audio booker)
+root.iconbitmap("hnet.com-image.ico")
+root.geometry("500x400")
+root = Tk()
+
+frameL = Frame(root)
+song_box = Listbox(frameL, bg="black",fg="white", width =60)
+song_box.pack()
+
+"""for t in disks:
+	for i in os.listdir(t+":\"):
+        	song_box.insert(END, t+":\"+i)"""
+file = easygui.fileopenbox()
